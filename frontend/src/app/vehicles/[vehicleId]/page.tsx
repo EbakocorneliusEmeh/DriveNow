@@ -63,6 +63,12 @@ export default function VehicleDetailsPage() {
   const [bookingError, setBookingError] = useState("");
   const [bookingConfirmation, setBookingConfirmation] = useState<BookingConfirmation | null>(null);
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [isSelfDriving, setIsSelfDriving] = useState(true);
+  const [driverName, setDriverName] = useState("");
+  const [driverPhone, setDriverPhone] = useState("");
+  const [driverEmail, setDriverEmail] = useState("");
+  const [driverLicenseNumber, setDriverLicenseNumber] = useState("");
+  const [driverLicenseExpiry, setDriverLicenseExpiry] = useState("");
 
   useEffect(() => {
     async function loadVehicle() {
@@ -142,7 +148,18 @@ export default function VehicleDetailsPage() {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ vehicleId, startDate, endDate, message }),
+        body: JSON.stringify({
+          vehicleId,
+          startDate,
+          endDate,
+          message,
+          isSelfDriving,
+          driverName: isSelfDriving ? null : driverName.trim(),
+          driverPhone: isSelfDriving ? null : driverPhone.trim(),
+          driverEmail: isSelfDriving ? null : (driverEmail.trim() || null),
+          driverLicenseNumber: isSelfDriving ? null : driverLicenseNumber.trim(),
+          driverLicenseExpiry: isSelfDriving ? null : (driverLicenseExpiry || null),
+        }),
       });
       const result = await response.json() as {
         success: boolean;
@@ -296,6 +313,87 @@ export default function VehicleDetailsPage() {
                     className="mt-2 block w-full resize-y rounded-xl border border-[#d6dcd5] bg-white px-4 py-3 text-sm font-normal text-[#18211f] focus:border-[#245c4c] focus:outline-none focus:ring-2 focus:ring-[#245c4c]/20"
                   />
                 </label>
+                {/* Designated Driver Checkbox / Options */}
+                <div className="rounded-2xl border border-[#e2ded5] bg-[#fdfbf7] p-5">
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={isSelfDriving}
+                      onChange={(e) => setIsSelfDriving(e.target.checked)}
+                      className="h-4 w-4 rounded accent-[#123b35]"
+                    />
+                    <span className="text-sm font-semibold text-[#123b35]">
+                      I will be the primary driver for this rental
+                    </span>
+                  </label>
+
+                  {!isSelfDriving && (
+                    <div className="mt-4 space-y-4 border-t border-[#e9e5dc] pt-4">
+                      <div className="rounded-xl bg-[#fff3d6] p-3.5 text-xs leading-relaxed text-[#76571b]">
+                        <strong className="font-bold">Renting for someone else:</strong> Enter the legal credentials of the person who will physically drive the car. They must present this driver&apos;s license at vehicle pickup.
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="block text-xs font-semibold text-[#123b35]">
+                          Driver&apos;s full legal name *
+                          <input
+                            type="text"
+                            required={!isSelfDriving}
+                            value={driverName}
+                            onChange={(e) => setDriverName(e.target.value)}
+                            placeholder="Name as it appears on license"
+                            className="mt-1.5 block w-full rounded-xl border border-[#d6dcd5] bg-white px-3.5 py-2.5 text-xs text-[#18211f] focus:border-[#245c4c] focus:outline-none"
+                          />
+                        </label>
+                        <label className="block text-xs font-semibold text-[#123b35]">
+                          Driver&apos;s phone number *
+                          <input
+                            type="tel"
+                            required={!isSelfDriving}
+                            value={driverPhone}
+                            onChange={(e) => setDriverPhone(e.target.value)}
+                            placeholder="+237 ..."
+                            className="mt-1.5 block w-full rounded-xl border border-[#d6dcd5] bg-white px-3.5 py-2.5 text-xs text-[#18211f] focus:border-[#245c4c] focus:outline-none"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <label className="block text-xs font-semibold text-[#123b35]">
+                          Driver&apos;s email
+                          <input
+                            type="email"
+                            value={driverEmail}
+                            onChange={(e) => setDriverEmail(e.target.value)}
+                            placeholder="driver@example.com"
+                            className="mt-1.5 block w-full rounded-xl border border-[#d6dcd5] bg-white px-3.5 py-2.5 text-xs text-[#18211f] focus:border-[#245c4c] focus:outline-none"
+                          />
+                        </label>
+                        <label className="block text-xs font-semibold text-[#123b35]">
+                          Driver&apos;s license number *
+                          <input
+                            type="text"
+                            required={!isSelfDriving}
+                            value={driverLicenseNumber}
+                            onChange={(e) => setDriverLicenseNumber(e.target.value)}
+                            placeholder="DL-XXXXXXX"
+                            className="mt-1.5 block w-full rounded-xl border border-[#d6dcd5] bg-white px-3.5 py-2.5 text-xs text-[#18211f] focus:border-[#245c4c] focus:outline-none"
+                          />
+                        </label>
+                        <label className="block text-xs font-semibold text-[#123b35]">
+                          License expiration date
+                          <input
+                            type="date"
+                            value={driverLicenseExpiry}
+                            onChange={(e) => setDriverLicenseExpiry(e.target.value)}
+                            className="mt-1.5 block w-full rounded-xl border border-[#d6dcd5] bg-white px-3.5 py-2.5 text-xs text-[#18211f] focus:border-[#245c4c] focus:outline-none"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {rentalDays > 0 && (
                   <p className="text-sm font-semibold text-[#123b35]">
                     Estimated total: {(rentalDays * vehicle.dailyRate).toLocaleString()} FCFA

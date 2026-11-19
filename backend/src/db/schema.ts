@@ -45,6 +45,11 @@ export const users = pgTable("users", {
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   phoneVerified: boolean("phone_verified").default(false).notNull(),
+  licenseNumber: text("license_number"),
+  licenseExpiryDate: date("license_expiry_date"),
+  licenseFrontUrl: text("license_front_url"),
+  licenseBackUrl: text("license_back_url"),
+  licenseVerified: boolean("license_verified").default(false).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -145,6 +150,14 @@ export const bookings = pgTable("bookings", {
   message: text("message").notNull().default(""),
   status: bookingStatus("status").default("pending").notNull(),
   cancelledById: uuid("cancelled_by_id").references(() => users.id, { onDelete: "set null" }),
+  isSelfDriving: boolean("is_self_driving").default(true).notNull(),
+  driverName: text("driver_name"),
+  driverEmail: text("driver_email"),
+  driverPhone: text("driver_phone"),
+  driverLicenseNumber: text("driver_license_number"),
+  driverLicenseExpiry: date("driver_license_expiry"),
+  driverLicenseFrontUrl: text("driver_license_front_url"),
+  driverLicenseBackUrl: text("driver_license_back_url"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -243,6 +256,33 @@ export const notifications = pgTable("notifications", {
   link: text("link"),
   readAt: timestamp("read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const reviews = pgTable("reviews", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  bookingId: uuid("booking_id")
+    .references(() => bookings.id, { onDelete: "cascade" })
+    .notNull()
+    .unique(),
+  vehicleId: uuid("vehicle_id")
+    .references(() => vehicles.id, { onDelete: "cascade" })
+    .notNull(),
+  dealerProfileId: uuid("dealer_profile_id")
+    .references(() => dealerProfiles.id, { onDelete: "cascade" })
+    .notNull(),
+  customerId: uuid("customer_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  rating: integer("rating").notNull(),
+  comment: text("comment").notNull(),
+  dealerResponse: text("dealer_response"),
+  dealerRespondedAt: timestamp("dealer_responded_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });

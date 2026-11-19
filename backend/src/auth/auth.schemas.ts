@@ -37,7 +37,11 @@ export const googleLoginSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const updateProfileSchema = z.object({
-  fullName: z.string().trim().min(2).max(120),
+  fullName: z.string().trim().min(2).max(120).optional(),
+  licenseNumber: z.string().trim().max(50).optional().nullable(),
+  licenseExpiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (expected YYYY-MM-DD)").optional().nullable(),
+  licenseFrontUrl: z.string().url().optional().nullable(),
+  licenseBackUrl: z.string().url().optional().nullable(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

@@ -21,6 +21,11 @@ const publicUserFields = {
   email: users.email,
   phone: users.phone,
   role: users.role,
+  licenseNumber: users.licenseNumber,
+  licenseExpiryDate: users.licenseExpiryDate,
+  licenseFrontUrl: users.licenseFrontUrl,
+  licenseBackUrl: users.licenseBackUrl,
+  licenseVerified: users.licenseVerified,
 };
 
 export async function registerUser(input: RegisterInput) {
@@ -163,9 +168,16 @@ export async function getUserProfile(userId: string) {
 }
 
 export async function updateUserProfile(userId: string, input: UpdateProfileInput) {
+  const updateData: Record<string, unknown> = { updatedAt: new Date() };
+  if (input.fullName !== undefined) updateData.fullName = input.fullName;
+  if (input.licenseNumber !== undefined) updateData.licenseNumber = input.licenseNumber;
+  if (input.licenseExpiryDate !== undefined) updateData.licenseExpiryDate = input.licenseExpiryDate;
+  if (input.licenseFrontUrl !== undefined) updateData.licenseFrontUrl = input.licenseFrontUrl;
+  if (input.licenseBackUrl !== undefined) updateData.licenseBackUrl = input.licenseBackUrl;
+
   const [user] = await db
     .update(users)
-    .set({ fullName: input.fullName, updatedAt: new Date() })
+    .set(updateData)
     .where(eq(users.id, userId))
     .returning(publicUserFields);
   return user;
@@ -237,6 +249,74 @@ export async function updateUserProfilePicture(
   const [updatedUser] = await db
     .update(users)
     .set({ avatarUrl: uploadResult.secure_url, updatedAt: new Date() })
+    .where(eq(users.id, userId))
+    .returning(publicUserFields);
+  if (!updatedUser) throw new Error("User account not found");
+  return updatedUser;
+}
+
+export async function updateUserDriverLicensePhoto(
+  userId: string,
+  side: "front" | "back",
+  contentType: string,
+  image: Buffer,
+) {
+  const imageType = imageTypes[contentType as keyof typeof imageTypes];
+  if (!imageType || !imageType.matches(image)) {
+    const error = new Error("Choose a valid JPEG, PNG, or WebP image");
+    error.name = "InvalidProfileImageError";
+    throw error;
+  }
+
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!cloudName || !apiKey || !apiSecret) {
+    const error = new Error("License photo storage is not configured");
+    error.name = "CloudinaryConfigError";
+    throw error;
+  }
+
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const publicId = `drivenow/licenses/${userId}/${side}_${randomUUID()}`;
+  const signature = createHash("sha1")
+    .update(`public_id=${publicId}&timestamp=${timestamp}${apiSecret}`)
+    .digest("hex");
+
+  const form = new FormData();
+  const fileName = `license_${side}.${imageType.extension}`;
+  form.set("file", new Blob([new Uint8Array(image)], { type: contentType }), fileName);
+  form.set("api_key", apiKey);
+  form.set("public_id", publicId);
+  form.set("timestamp", timestamp);
+  form.set("signature", signature);
+
+  let uploadResponse: Response;
+  try {
+    uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
+      method: "POST",
+      body: form,
+    });
+  } catch {
+    const error = new Error("Unable to reach license photo storage");
+    error.name = "CloudinaryUploadError";
+    throw error;
+  }
+
+  const uploadResult = (await uploadResponse.json().catch(() => null)) as
+    | { secure_url?: string; error?: { message?: string } }
+    | null;
+  if (!uploadResponse.ok || !uploadResult?.secure_url) {
+    console.error("Cloudinary license image upload failed", uploadResult?.error?.message ?? uploadResponse.statusText);
+    const error = new Error("Unable to upload driver's license photo");
+    error.name = "CloudinaryUploadError";
+    throw error;
+  }
+
+  const column = side === "front" ? { licenseFrontUrl: uploadResult.secure_url } : { licenseBackUrl: uploadResult.secure_url };
+  const [updatedUser] = await db
+    .update(users)
+    .set({ ...column, updatedAt: new Date() })
     .where(eq(users.id, userId))
     .returning(publicUserFields);
   if (!updatedUser) throw new Error("User account not found");

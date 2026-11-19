@@ -15,6 +15,11 @@ type ProfileUser = {
   email: string;
   phone: string;
   role: "customer" | "dealer" | "admin";
+  licenseNumber?: string | null;
+  licenseExpiryDate?: string | null;
+  licenseFrontUrl?: string | null;
+  licenseBackUrl?: string | null;
+  licenseVerified?: boolean;
 };
 
 type ApiResponse = {
@@ -32,8 +37,12 @@ export default function ProfilePage() {
   const router = useRouter();
   const [user, setUser] = useState<ProfileUser | null>(null);
   const [fullName, setFullName] = useState("");
+  const [licenseNumber, setLicenseNumber] = useState("");
+  const [licenseExpiryDate, setLicenseExpiryDate] = useState("");
+  const [uploadingLicenseSide, setUploadingLicenseSide] = useState<"front" | "back" | null>(null);
   const [selectedPicture, setSelectedPicture] = useState<File | null>(null);
   const [message, setMessage] = useState("");
+  const [licenseMessage, setLicenseMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -66,6 +75,8 @@ export default function ProfilePage() {
         }
         setUser(result.data.user);
         setFullName(result.data.user.fullName);
+        setLicenseNumber(result.data.user.licenseNumber ?? "");
+        setLicenseExpiryDate(result.data.user.licenseExpiryDate ?? "");
       } catch (error) {
         setMessage(error instanceof Error ? error.message : "Unable to load your profile");
       } finally {
@@ -101,7 +112,11 @@ export default function ProfilePage() {
       const response = await fetch(`${API_URL}/me`, {
         method: "PATCH",
         headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName }),
+        body: JSON.stringify({
+          fullName,
+          licenseNumber: licenseNumber.trim() || null,
+          licenseExpiryDate: licenseExpiryDate || null,
+        }),
       });
       const result = (await response.json()) as ApiResponse;
       if (!response.ok || !result.success || !result.data?.user) {
@@ -109,11 +124,43 @@ export default function ProfilePage() {
       }
       setUser(result.data.user);
       setFullName(result.data.user.fullName);
-      setMessage("Your profile has been updated.");
+      setMessage("Your profile and license information have been updated.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to save your profile");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function uploadLicensePhoto(file: File, side: "front" | "back") {
+    const headers = authorizationHeaders();
+    if (!headers) {
+      router.replace("/login");
+      return;
+    }
+
+    setUploadingLicenseSide(side);
+    setLicenseMessage("");
+    try {
+      const response = await fetch(`${API_URL}/me/license-photo`, {
+        method: "POST",
+        headers: {
+          ...headers,
+          "Content-Type": file.type,
+          "x-license-side": side,
+        },
+        body: file,
+      });
+      const result = (await response.json()) as ApiResponse;
+      if (!response.ok || !result.success || !result.data?.user) {
+        throw new Error(result.message ?? `Unable to upload ${side} license photo`);
+      }
+      setUser(result.data.user);
+      setLicenseMessage(`Your driver's license (${side}) photo was uploaded successfully.`);
+    } catch (err) {
+      setLicenseMessage(err instanceof Error ? err.message : `Unable to upload ${side} license photo`);
+    } finally {
+      setUploadingLicenseSide(null);
     }
   }
 
@@ -219,6 +266,123 @@ export default function ProfilePage() {
                   <input value={user.phone} readOnly className="field mt-2 cursor-not-allowed bg-[#f4f1eb] text-[#68756f]" />
                   <span className="mt-2 block text-xs font-normal text-[#87928c]">Phone changes will be available with verification.</span>
                 </label>
+
+                {/* Driver's License Section */}
+                <div className="mt-6 rounded-2xl border border-[#e2ded5] bg-[#fdfbf7] p-5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#123b35]">Driver&apos;s License &amp; Verification</h3>
+                      <p className="mt-0.5 text-xs text-[#87928c]">Required to rent vehicles or drive on the platform</p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        user.licenseVerified
+                          ? "bg-[#ecfdf3] text-[#027a48]"
+                          : user.licenseNumber
+                          ? "bg-[#fff3d6] text-[#b4801e]"
+                          : "bg-[#f4f1eb] text-[#87928c]"
+                      }`}
+                    >
+                      {user.licenseVerified
+                        ? "✓ Verified Driver"
+                        : user.licenseNumber
+                        ? "Pending Dealer Check"
+                        : "Not Provided"}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <label className="block text-xs font-semibold text-[#123b35]">
+                      License number
+                      <input
+                        value={licenseNumber}
+                        onChange={(e) => setLicenseNumber(e.target.value)}
+                        placeholder="e.g. DL-987654321"
+                        maxLength={50}
+                        className="field mt-1.5"
+                      />
+                    </label>
+                    <label className="block text-xs font-semibold text-[#123b35]">
+                      Expiration date
+                      <input
+                        type="date"
+                        value={licenseExpiryDate}
+                        onChange={(e) => setLicenseExpiryDate(e.target.value)}
+                        className="field mt-1.5"
+                      />
+                    </label>
+                  </div>
+
+                  {/* License Front & Back Photo Uploads */}
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div className="rounded-xl border border-[#d6dcd5] bg-white p-3.5">
+                      <p className="text-xs font-bold text-[#123b35]">License (Front)</p>
+                      {user.licenseFrontUrl ? (
+                        <div className="mt-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={user.licenseFrontUrl}
+                            alt="Driver License Front"
+                            className="h-28 w-full rounded-lg object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="mt-2 flex h-28 items-center justify-center rounded-lg bg-[#f4f1eb] text-xs text-[#87928c]">
+                          No photo uploaded
+                        </div>
+                      )}
+                      <label className="mt-3 block cursor-pointer rounded-lg border border-[#d6dcd5] py-2 text-center text-xs font-bold text-[#245c4c] transition hover:bg-[#e9eee7]">
+                        {uploadingLicenseSide === "front" ? "Uploading…" : "Upload Front Photo"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={uploadingLicenseSide !== null}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void uploadLicensePhoto(file, "front");
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="rounded-xl border border-[#d6dcd5] bg-white p-3.5">
+                      <p className="text-xs font-bold text-[#123b35]">License (Back)</p>
+                      {user.licenseBackUrl ? (
+                        <div className="mt-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={user.licenseBackUrl}
+                            alt="Driver License Back"
+                            className="h-28 w-full rounded-lg object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="mt-2 flex h-28 items-center justify-center rounded-lg bg-[#f4f1eb] text-xs text-[#87928c]">
+                          No photo uploaded
+                        </div>
+                      )}
+                      <label className="mt-3 block cursor-pointer rounded-lg border border-[#d6dcd5] py-2 text-center text-xs font-bold text-[#245c4c] transition hover:bg-[#e9eee7]">
+                        {uploadingLicenseSide === "back" ? "Uploading…" : "Upload Back Photo"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={uploadingLicenseSide !== null}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void uploadLicensePhoto(file, "back");
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {licenseMessage && (
+                    <p className="mt-3 text-xs font-semibold text-[#245c4c]">{licenseMessage}</p>
+                  )}
+                </div>
+
                 {message && <p role="status" className="rounded-xl bg-[#edf4ef] p-4 text-sm leading-6 text-[#245c4c]">{message}</p>}
                 <button disabled={saving} className="rounded-xl bg-[#123b35] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#1d5148] disabled:opacity-60">{saving ? "Saving…" : "Save changes"}</button>
               </form>

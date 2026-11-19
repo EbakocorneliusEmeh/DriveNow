@@ -22,6 +22,14 @@ export async function createBookingRequest(input: {
   startDate: string;
   endDate: string;
   message: string;
+  isSelfDriving?: boolean;
+  driverName?: string | null;
+  driverEmail?: string | null;
+  driverPhone?: string | null;
+  driverLicenseNumber?: string | null;
+  driverLicenseExpiry?: string | null;
+  driverLicenseFrontUrl?: string | null;
+  driverLicenseBackUrl?: string | null;
 }) {
   const today = new Date().toISOString().slice(0, 10);
   if (input.startDate < today) {
@@ -106,6 +114,14 @@ export async function createBookingRequest(input: {
         totalDays,
         estimatedTotal: totalDays * vehicle.dailyRate,
         message: input.message,
+        isSelfDriving: input.isSelfDriving ?? true,
+        driverName: input.driverName ?? null,
+        driverEmail: input.driverEmail ?? null,
+        driverPhone: input.driverPhone ?? null,
+        driverLicenseNumber: input.driverLicenseNumber ?? null,
+        driverLicenseExpiry: input.driverLicenseExpiry ?? null,
+        driverLicenseFrontUrl: input.driverLicenseFrontUrl ?? null,
+        driverLicenseBackUrl: input.driverLicenseBackUrl ?? null,
       })
       .returning({
         id: bookings.id,
@@ -145,6 +161,8 @@ export async function listCustomerBookings(customerId: string) {
       status: bookings.status,
       createdAt: bookings.createdAt,
       businessName: dealerProfiles.businessName,
+      isSelfDriving: bookings.isSelfDriving,
+      driverName: bookings.driverName,
     })
     .from(bookings)
     .innerJoin(vehicles, eq(bookings.vehicleId, vehicles.id))
@@ -173,6 +191,19 @@ export async function listDealerBookings(dealerUserId: string) {
       customerName: users.fullName,
       customerEmail: users.email,
       customerPhone: users.phone,
+      customerLicenseNumber: users.licenseNumber,
+      customerLicenseExpiry: users.licenseExpiryDate,
+      customerLicenseFrontUrl: users.licenseFrontUrl,
+      customerLicenseBackUrl: users.licenseBackUrl,
+      customerLicenseVerified: users.licenseVerified,
+      isSelfDriving: bookings.isSelfDriving,
+      driverName: bookings.driverName,
+      driverEmail: bookings.driverEmail,
+      driverPhone: bookings.driverPhone,
+      driverLicenseNumber: bookings.driverLicenseNumber,
+      driverLicenseExpiry: bookings.driverLicenseExpiry,
+      driverLicenseFrontUrl: bookings.driverLicenseFrontUrl,
+      driverLicenseBackUrl: bookings.driverLicenseBackUrl,
     })
     .from(bookings)
     .innerJoin(vehicles, eq(bookings.vehicleId, vehicles.id))

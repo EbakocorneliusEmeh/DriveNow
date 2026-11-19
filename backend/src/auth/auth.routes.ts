@@ -18,6 +18,7 @@ import {
   resetUserPassword,
   updateUserProfile,
   updateUserProfilePicture,
+  updateUserDriverLicensePhoto,
 } from "./auth.service.js";
 import { requireAuth, type AuthenticatedRequest } from "./auth.middleware.js";
 import { googleLoginSchema } from "./auth.schemas.js";
@@ -208,6 +209,45 @@ router.post(
       }
       console.error(error);
       res.status(500).json({ success: false, message: "Unable to upload your profile picture" });
+    }
+  },
+);
+
+router.post(
+  "/me/license-photo",
+  requireAuth,
+  express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "5mb" }),
+  async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      res.status(400).json({ success: false, message: "Choose an image to upload" });
+      return;
+    }
+
+    const side = (req.header("x-license-side") ?? "front").toLowerCase();
+    if (side !== "front" && side !== "back") {
+      res.status(400).json({ success: false, message: "Header x-license-side must be 'front' or 'back'" });
+      return;
+    }
+
+    try {
+      const user = await updateUserDriverLicensePhoto(
+        (req as AuthenticatedRequest).user.id,
+        side,
+        req.header("content-type") ?? "",
+        req.body,
+      );
+      res.status(200).json({ success: true, data: { user } });
+    } catch (error) {
+      if (error instanceof Error && error.name === "InvalidProfileImageError") {
+        res.status(400).json({ success: false, message: error.message });
+        return;
+      }
+      if (error instanceof Error && (error.name === "CloudinaryConfigError" || error.name === "CloudinaryUploadError")) {
+        res.status(502).json({ success: false, message: error.message });
+        return;
+      }
+      console.error(error);
+      res.status(500).json({ success: false, message: "Unable to upload your license photo" });
     }
   },
 );

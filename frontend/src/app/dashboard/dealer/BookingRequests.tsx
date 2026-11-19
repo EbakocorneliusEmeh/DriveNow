@@ -21,6 +21,19 @@ type BookingRequest = {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  customerLicenseNumber?: string | null;
+  customerLicenseExpiry?: string | null;
+  customerLicenseFrontUrl?: string | null;
+  customerLicenseBackUrl?: string | null;
+  customerLicenseVerified?: boolean;
+  isSelfDriving?: boolean;
+  driverName?: string | null;
+  driverEmail?: string | null;
+  driverPhone?: string | null;
+  driverLicenseNumber?: string | null;
+  driverLicenseExpiry?: string | null;
+  driverLicenseFrontUrl?: string | null;
+  driverLicenseBackUrl?: string | null;
 };
 
 export default function BookingRequests() {
@@ -29,6 +42,14 @@ export default function BookingRequests() {
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState("");
   const [cancellingId, setCancellingId] = useState("");
+  const [previewLicense, setPreviewLicense] = useState<{
+    driverName: string;
+    licenseNumber?: string | null;
+    expiry?: string | null;
+    frontUrl?: string | null;
+    backUrl?: string | null;
+    isSelf: boolean;
+  } | null>(null);
 
   const loadBookings = useCallback(async () => {
     const token = sessionStorage.getItem("drivenow_access_token");
@@ -159,6 +180,76 @@ export default function BookingRequests() {
                 <p><span className="font-semibold text-[#123b35]">Email:</span> <a className="underline" href={`mailto:${booking.customerEmail}`}>{booking.customerEmail}</a></p>
                 <p><span className="font-semibold text-[#123b35]">Estimated total:</span> {booking.estimatedTotal.toLocaleString()} FCFA</p>
               </div>
+
+              {/* Driver & License Verification Card */}
+              <div className="mt-4 rounded-xl border border-[#e2ded5] bg-[#fdfbf7] p-4 text-xs">
+                {booking.isSelfDriving === false ? (
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff3d6] px-2.5 py-0.5 font-bold text-[#b4801e]">
+                        ⚠️ Designated Driver Specified
+                      </span>
+                      {(booking.driverLicenseFrontUrl || booking.driverLicenseBackUrl) && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewLicense({
+                            driverName: booking.driverName || "Designated Driver",
+                            licenseNumber: booking.driverLicenseNumber,
+                            expiry: booking.driverLicenseExpiry,
+                            frontUrl: booking.driverLicenseFrontUrl,
+                            backUrl: booking.driverLicenseBackUrl,
+                            isSelf: false,
+                          })}
+                          className="font-bold text-[#245c4c] underline hover:text-[#123b35]"
+                        >
+                          Inspect Driver&apos;s License Photos 🪪
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                      <p><span className="font-semibold text-[#123b35]">Designated Driver:</span> {booking.driverName || "—"}</p>
+                      <p><span className="font-semibold text-[#123b35]">Driver Phone:</span> <a className="underline" href={`tel:${booking.driverPhone}`}>{booking.driverPhone || "—"}</a></p>
+                      <p><span className="font-semibold text-[#123b35]">Driver Email:</span> {booking.driverEmail || "—"}</p>
+                      <p><span className="font-semibold text-[#123b35]">License #:</span> {booking.driverLicenseNumber || "—"}{booking.driverLicenseExpiry ? ` (Exp: ${booking.driverLicenseExpiry})` : ""}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf3] px-2.5 py-0.5 font-bold text-[#027a48]">
+                        👤 Self-Drive by Renter
+                      </span>
+                      {(booking.customerLicenseFrontUrl || booking.customerLicenseBackUrl) && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewLicense({
+                            driverName: booking.customerName,
+                            licenseNumber: booking.customerLicenseNumber,
+                            expiry: booking.customerLicenseExpiry,
+                            frontUrl: booking.customerLicenseFrontUrl,
+                            backUrl: booking.customerLicenseBackUrl,
+                            isSelf: true,
+                          })}
+                          className="font-bold text-[#245c4c] underline hover:text-[#123b35]"
+                        >
+                          Inspect Renter&apos;s License Photos 🪪
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                      <p><span className="font-semibold text-[#123b35]">Driver:</span> {booking.customerName}</p>
+                      <p>
+                        <span className="font-semibold text-[#123b35]">License #:</span>{" "}
+                        {booking.customerLicenseNumber ? (
+                          <span>{booking.customerLicenseNumber} {booking.customerLicenseExpiry ? `(Exp: ${booking.customerLicenseExpiry})` : ""}</span>
+                        ) : (
+                          <span className="text-[#87928c] italic">No license on profile yet</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
               {booking.message && <p className="mt-4 rounded-xl bg-[#f4f1eb] p-3 text-sm leading-6 text-[#68756f]">{booking.message}</p>}
               {booking.conversationId && (
                 <Link
@@ -193,6 +284,82 @@ export default function BookingRequests() {
               )}
             </article>
           ))}
+        </div>
+      )}
+      {/* Driver's License Lightbox Modal */}
+      {previewLicense && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-2xl rounded-3xl border border-[#e2ded5] bg-[#fffdf9] p-6 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-[#e9e5dc] pb-4">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#c28d27]">
+                  Identity Verification
+                </span>
+                <h3 className="mt-1 text-lg font-bold text-[#123b35]">
+                  {previewLicense.driverName}&apos;s Driver License
+                </h3>
+                <p className="mt-0.5 text-xs text-[#68756f]">
+                  License #: <span className="font-semibold">{previewLicense.licenseNumber || "N/A"}</span>
+                  {previewLicense.expiry && ` · Expires: ${previewLicense.expiry}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewLicense(null)}
+                className="rounded-xl p-2 text-[#68756f] hover:bg-[#e9eee7] hover:text-[#123b35]"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border border-[#d6dcd5] bg-white p-3 text-center">
+                <p className="text-xs font-bold text-[#123b35]">License (Front)</p>
+                {previewLicense.frontUrl ? (
+                  <div className="mt-2 overflow-hidden rounded-xl bg-gray-50">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={previewLicense.frontUrl}
+                      alt="Driver License Front"
+                      className="h-44 w-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="mt-2 flex h-44 items-center justify-center rounded-xl bg-[#f4f1eb] text-xs text-[#87928c]">
+                    Front photo not uploaded
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-[#d6dcd5] bg-white p-3 text-center">
+                <p className="text-xs font-bold text-[#123b35]">License (Back)</p>
+                {previewLicense.backUrl ? (
+                  <div className="mt-2 overflow-hidden rounded-xl bg-gray-50">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={previewLicense.backUrl}
+                      alt="Driver License Back"
+                      className="h-44 w-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="mt-2 flex h-44 items-center justify-center rounded-xl bg-[#f4f1eb] text-xs text-[#87928c]">
+                    Back photo not uploaded
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setPreviewLicense(null)}
+                className="rounded-xl bg-[#123b35] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#245c4c]"
+              >
+                Done Inspecting
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
