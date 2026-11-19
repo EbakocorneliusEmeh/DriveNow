@@ -17,6 +17,52 @@ type ProfileResponse = {
   data?: { user: AuthUser };
 };
 
+type RefreshResponse = {
+  success: boolean;
+  message?: string;
+  data?: { accessToken: string; refreshToken: string };
+};
+
+let refreshRequest: Promise<string> | null = null;
+
+async function refreshAccessToken() {
+  if (refreshRequest) return refreshRequest;
+
+  refreshRequest = (async () => {
+    const refreshToken = sessionStorage.getItem("drivenow_refresh_token");
+    if (!refreshToken) {
+      sessionStorage.removeItem("drivenow_access_token");
+      sessionStorage.removeItem("drivenow_refresh_token");
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+
+    const response = await fetch(`${API_URL}/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+    const result = (await response.json()) as RefreshResponse;
+
+    if (response.status === 401) {
+      sessionStorage.removeItem("drivenow_access_token");
+      sessionStorage.removeItem("drivenow_refresh_token");
+      throw new Error(result.message ?? "Your session has expired. Please sign in again.");
+    }
+
+    if (!response.ok || !result.success || !result.data?.accessToken || !result.data.refreshToken) {
+      throw new Error(result.message ?? "Unable to refresh your session.");
+    }
+
+    sessionStorage.setItem("drivenow_access_token", result.data.accessToken);
+    sessionStorage.setItem("drivenow_refresh_token", result.data.refreshToken);
+    return result.data.accessToken;
+  })().finally(() => {
+    refreshRequest = null;
+  });
+
+  return refreshRequest;
+}
+
 export function useAuth() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,9 +79,19 @@ export function useAuth() {
         return;
       }
 
-      const response = await fetch(`${API_URL}/me`, {
+      let response = await fetch(`${API_URL}/me`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (response.status === 401) {
+        response = await fetch(`${API_URL}/me`, {
+          headers: { Authorization: `Bearer ${await refreshAccessToken()}` },
+        });
+        if (response.status === 401) {
+          sessionStorage.removeItem("drivenow_access_token");
+          sessionStorage.removeItem("drivenow_refresh_token");
+        }
+      }
+
       const result = (await response.json()) as ProfileResponse;
 
       if (!response.ok || !result.success || !result.data?.user) {

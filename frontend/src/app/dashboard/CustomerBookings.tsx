@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import ReviewModal from "@/components/ReviewModal";
 
-const API_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api"}/bookings`;
+const API_ROOT = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
+const API_URL = `${API_ROOT}/bookings`;
 
 type CustomerBooking = {
   id: string;
@@ -29,6 +31,8 @@ export default function CustomerBookings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState("");
+  const [selectedBookingForReview, setSelectedBookingForReview] = useState<CustomerBooking | null>(null);
+  const [reviewedBookingIds, setReviewedBookingIds] = useState<Set<string>>(new Set());
 
   const loadBookings = useCallback(async () => {
     const token = sessionStorage.getItem("drivenow_access_token");
@@ -49,8 +53,33 @@ export default function CustomerBookings() {
       if (!response.ok || !result.success || !result.data) {
         throw new Error(result.message ?? "Unable to load your rental requests.");
       }
-      setBookings(result.data.bookings);
+      const fetchedBookings = result.data.bookings;
+      setBookings(fetchedBookings);
       setError("");
+
+      // Check which confirmed bookings are reviewed
+      const confirmedIds = fetchedBookings.filter((b) => b.status === "confirmed").map((b) => b.id);
+      if (confirmedIds.length > 0) {
+        try {
+          const revRes = await fetch(`${API_ROOT}/reviews/reviewed-bookings`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ bookingIds: confirmedIds }),
+          });
+          const revData = await revRes.json() as {
+            success: boolean;
+            data?: { reviewedBookingIds: string[] };
+          };
+          if (revRes.ok && revData.success && revData.data) {
+            setReviewedBookingIds(new Set(revData.data.reviewedBookingIds));
+          }
+        } catch (e) {
+          console.error("Unable to check reviewed bookings:", e);
+        }
+      }
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Unable to load your rental requests.");
     } finally {
@@ -220,17 +249,37 @@ export default function CustomerBookings() {
                       ? "The dealer could not accept this request. Browse other cars or try different dates."
                       : "This booking request has been cancelled."}
               </p>
-              {booking.conversationId && (
-                <Link
-                  href={`/dashboard/bookings/${booking.id}/chat`}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#123b35] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#245c4c]"
-                >
-                  {booking.status === "cancelled" ? "View chat history" : "Message dealer"}
-                  <span className="text-white/70" aria-hidden="true">→</span>
-                </Link>
-              )}
-              {(booking.status === "pending" || booking.status === "confirmed") && (
-                <div className="mt-4 flex justify-end">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {booking.conversationId && (
+                    <Link
+                      href={`/dashboard/bookings/${booking.id}/chat`}
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#123b35] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#245c4c]"
+                    >
+                      {booking.status === "cancelled" ? "View chat history" : "Message dealer"}
+                      <span className="text-white/70" aria-hidden="true">→</span>
+                    </Link>
+                  )}
+                  {booking.status === "confirmed" && (
+                    reviewedBookingIds.has(booking.id) ? (
+                      <Link
+                        href={`/vehicles/${booking.vehicleId}#reviews`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#d6dcd5] bg-[#fffdf9] px-4 py-2.5 text-sm font-semibold text-[#245c4c] transition hover:bg-[#e9eee7]"
+                      >
+                        ✓ Reviewed
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBookingForReview(booking)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#d9a441] bg-[#fffdf9] px-4 py-2.5 text-sm font-bold text-[#b4801e] transition hover:bg-[#fff7e6]"
+                      >
+                        ★ Rate & Review
+                      </button>
+                    )
+                  )}
+                </div>
+                {(booking.status === "pending" || booking.status === "confirmed") && (
                   <button
                     type="button"
                     disabled={cancellingId === booking.id}
@@ -239,11 +288,23 @@ export default function CustomerBookings() {
                   >
                     {cancellingId === booking.id ? "Cancelling…" : "Cancel booking"}
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </article>
           ))}
         </div>
+      )}
+
+      {selectedBookingForReview && (
+        <ReviewModal
+          isOpen={true}
+          bookingId={selectedBookingForReview.id}
+          vehicleName={`${selectedBookingForReview.year} ${selectedBookingForReview.make} ${selectedBookingForReview.model}`}
+          onClose={() => setSelectedBookingForReview(null)}
+          onSubmitted={() => {
+            void loadBookings();
+          }}
+        />
       )}
     </section>
   );

@@ -255,3 +255,30 @@ export const notifications = pgTable("notifications", {
     .defaultNow()
     .notNull(),
 });
+
+export const reviews = pgTable("reviews", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  bookingId: uuid("booking_id")
+    .references(() => bookings.id, { onDelete: "cascade" })
+    .notNull()
+    .unique(),
+  vehicleId: uuid("vehicle_id")
+    .references(() => vehicles.id, { onDelete: "cascade" })
+    .notNull(),
+  dealerProfileId: uuid("dealer_profile_id")
+    .references(() => dealerProfiles.id, { onDelete: "cascade" })
+    .notNull(),
+  customerId: uuid("customer_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  rating: integer("rating").notNull(),
+  comment: text("comment").notNull(),
+  dealerResponse: text("dealer_response"),
+  dealerRespondedAt: timestamp("dealer_responded_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});

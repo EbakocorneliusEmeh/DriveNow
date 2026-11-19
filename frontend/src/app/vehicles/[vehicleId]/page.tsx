@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
+import StarRating from "@/components/StarRating";
+import VehicleReviews from "@/components/VehicleReviews";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api"}/vehicles`;
 const API_ROOT = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
@@ -63,6 +65,7 @@ export default function VehicleDetailsPage() {
   const [bookingError, setBookingError] = useState("");
   const [bookingConfirmation, setBookingConfirmation] = useState<BookingConfirmation | null>(null);
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [reviewSummary, setReviewSummary] = useState<{ averageRating: number; totalCount: number } | null>(null);
 
   useEffect(() => {
     async function loadVehicle() {
@@ -218,6 +221,13 @@ export default function VehicleDetailsPage() {
             <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#123b35]">
               {vehicle.year} {vehicle.make} {vehicle.model}
             </h1>
+            {reviewSummary && reviewSummary.totalCount > 0 && (
+              <a href="#reviews" className="mt-2.5 inline-flex items-center gap-2 hover:opacity-80">
+                <StarRating rating={reviewSummary.averageRating} size="sm" />
+                <span className="text-xs font-bold text-[#123b35]">{reviewSummary.averageRating.toFixed(1)}</span>
+                <span className="text-xs text-[#68756f]">({reviewSummary.totalCount} {reviewSummary.totalCount === 1 ? "review" : "reviews"})</span>
+              </a>
+            )}
             <p className="mt-2 text-sm text-[#68756f]">{vehicle.location}</p>
             <p className="mt-6 border-y border-[#e9e5dc] py-5 text-2xl font-bold text-[#123b35]">
               {vehicle.dailyRate.toLocaleString()} FCFA
@@ -341,6 +351,10 @@ export default function VehicleDetailsPage() {
             )}
           </div>
         </section>
+
+        <div className="mt-8">
+          <VehicleReviews vehicleId={vehicleId} onRatingLoaded={setReviewSummary} />
+        </div>
       </div>
     </main>
   );

@@ -9,6 +9,7 @@ import chatRoutes from "./chat/chat.routes.js";
 import dealerRoutes from "./dealers/dealer.routes.js";
 import vehicleRoutes from "./dealers/vehicle.routes.js";
 import notificationRoutes from "./notifications/notifications.routes.js";
+import reviewRoutes from "./reviews/review.routes.js";
 
 const app: Express = express();
 
@@ -39,6 +40,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/dealers", dealerRoutes);
 app.use("/api/vehicles", vehicleRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 // Health check
 app.get("/api/health", (_req, res) => {
