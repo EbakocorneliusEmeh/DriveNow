@@ -16,6 +16,7 @@ import {
   registerUser,
   requestPasswordReset,
   resetUserPassword,
+  submitDriverLicenseForReview,
   updateUserProfile,
   updateUserProfilePicture,
   updateUserDriverLicensePhoto,
@@ -174,6 +175,28 @@ router.patch("/me", requireAuth, async (req, res) => {
     }
     console.error(error);
     res.status(500).json({ success: false, message: "Unable to update your profile" });
+  }
+});
+
+router.post("/me/license/submit", requireAuth, async (req, res) => {
+  try {
+    const user = await submitDriverLicenseForReview((req as AuthenticatedRequest).user.id);
+    if (!user) {
+      res.status(404).json({ success: false, message: "User account not found" });
+      return;
+    }
+    res.status(200).json({
+      success: true,
+      message: "Your license has been submitted for manual admin review.",
+      data: { user },
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.name === "IncompleteDriverLicenseError" || error.name === "ExpiredDriverLicenseError")) {
+      res.status(400).json({ success: false, message: error.message });
+      return;
+    }
+    console.error(error);
+    res.status(500).json({ success: false, message: "Unable to submit your license for review" });
   }
 });
 

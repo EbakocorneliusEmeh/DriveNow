@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { GoogleOAuthProvider } from "@react-oauth/google";
 import Notifications from "@/components/Notifications";
 import "./globals.css";
+
+const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,7 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">
         <Notifications />
-        {children}
+        {googleClientId ? (
+          <GoogleOAuthProvider clientId={googleClientId}>{children}</GoogleOAuthProvider>
+        ) : children}
       </body>
     </html>
   );

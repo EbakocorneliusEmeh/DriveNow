@@ -26,6 +26,9 @@ const publicUserFields = {
   licenseFrontUrl: users.licenseFrontUrl,
   licenseBackUrl: users.licenseBackUrl,
   licenseVerified: users.licenseVerified,
+  licenseReviewStatus: users.licenseReviewStatus,
+  licenseReviewNote: users.licenseReviewNote,
+  licenseReviewedAt: users.licenseReviewedAt,
 };
 
 export async function registerUser(input: RegisterInput) {
@@ -169,11 +172,30 @@ export async function getUserProfile(userId: string) {
 
 export async function updateUserProfile(userId: string, input: UpdateProfileInput) {
   const updateData: Record<string, unknown> = { updatedAt: new Date() };
+  const [existingUser] = await db
+    .select({
+      licenseNumber: users.licenseNumber,
+      licenseExpiryDate: users.licenseExpiryDate,
+    })
+    .from(users)
+    .where(eq(users.id, userId));
+
+  if (!existingUser) return undefined;
+
   if (input.fullName !== undefined) updateData.fullName = input.fullName;
+  const licenseDetailsChanged =
+    (input.licenseNumber !== undefined && input.licenseNumber !== existingUser.licenseNumber) ||
+    (input.licenseExpiryDate !== undefined && input.licenseExpiryDate !== existingUser.licenseExpiryDate);
+
   if (input.licenseNumber !== undefined) updateData.licenseNumber = input.licenseNumber;
   if (input.licenseExpiryDate !== undefined) updateData.licenseExpiryDate = input.licenseExpiryDate;
-  if (input.licenseFrontUrl !== undefined) updateData.licenseFrontUrl = input.licenseFrontUrl;
-  if (input.licenseBackUrl !== undefined) updateData.licenseBackUrl = input.licenseBackUrl;
+  if (licenseDetailsChanged) {
+    updateData.licenseVerified = false;
+    updateData.licenseReviewStatus = "not_submitted";
+    updateData.licenseReviewNote = null;
+    updateData.licenseReviewedAt = null;
+    updateData.licenseReviewedById = null;
+  }
 
   const [user] = await db
     .update(users)
@@ -181,6 +203,47 @@ export async function updateUserProfile(userId: string, input: UpdateProfileInpu
     .where(eq(users.id, userId))
     .returning(publicUserFields);
   return user;
+}
+
+export async function submitDriverLicenseForReview(userId: string) {
+  const [user] = await db
+    .select({
+      licenseNumber: users.licenseNumber,
+      licenseExpiryDate: users.licenseExpiryDate,
+      licenseFrontUrl: users.licenseFrontUrl,
+      licenseBackUrl: users.licenseBackUrl,
+    })
+    .from(users)
+    .where(eq(users.id, userId));
+
+  if (!user) return undefined;
+
+  if (!user.licenseNumber?.trim() || !user.licenseExpiryDate || !user.licenseFrontUrl || !user.licenseBackUrl) {
+    const error = new Error("Add your license number, a valid expiration date, and photos of both sides before submitting.");
+    error.name = "IncompleteDriverLicenseError";
+    throw error;
+  }
+
+  if (user.licenseExpiryDate <= new Date().toISOString().slice(0, 10)) {
+    const error = new Error("Your driver's license must not be expired.");
+    error.name = "ExpiredDriverLicenseError";
+    throw error;
+  }
+
+  const [updatedUser] = await db
+    .update(users)
+    .set({
+      licenseVerified: false,
+      licenseReviewStatus: "pending",
+      licenseReviewNote: null,
+      licenseReviewedAt: null,
+      licenseReviewedById: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, userId))
+    .returning(publicUserFields);
+
+  return updatedUser;
 }
 
 const imageTypes = {
@@ -316,7 +379,15 @@ export async function updateUserDriverLicensePhoto(
   const column = side === "front" ? { licenseFrontUrl: uploadResult.secure_url } : { licenseBackUrl: uploadResult.secure_url };
   const [updatedUser] = await db
     .update(users)
-    .set({ ...column, updatedAt: new Date() })
+    .set({
+      ...column,
+      licenseVerified: false,
+      licenseReviewStatus: "not_submitted",
+      licenseReviewNote: null,
+      licenseReviewedAt: null,
+      licenseReviewedById: null,
+      updatedAt: new Date(),
+    })
     .where(eq(users.id, userId))
     .returning(publicUserFields);
   if (!updatedUser) throw new Error("User account not found");

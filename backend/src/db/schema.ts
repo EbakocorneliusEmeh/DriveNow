@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   date,
   integer,
@@ -26,6 +27,12 @@ export const dealerApprovalStatus = pgEnum("dealer_approval_status", [
 
 export const vehicleListingStatus = pgEnum("vehicle_listing_status", ["draft", "published"]);
 export const bookingStatus = pgEnum("booking_status", ["pending", "confirmed", "declined", "cancelled"]);
+export const driverLicenseReviewStatus = pgEnum("driver_license_review_status", [
+  "not_submitted",
+  "pending",
+  "verified",
+  "rejected",
+]);
 
 export const vehicleType = pgEnum("vehicle_type", ["sedan", "suv", "truck", "van", "coupe", "convertible"]);
 export const transmissionType = pgEnum("transmission_type", ["automatic", "manual"]);
@@ -50,6 +57,14 @@ export const users = pgTable("users", {
   licenseFrontUrl: text("license_front_url"),
   licenseBackUrl: text("license_back_url"),
   licenseVerified: boolean("license_verified").default(false).notNull(),
+  licenseReviewStatus: driverLicenseReviewStatus("license_review_status")
+    .default("not_submitted")
+    .notNull(),
+  licenseReviewNote: text("license_review_note"),
+  licenseReviewedAt: timestamp("license_reviewed_at", { withTimezone: true }),
+  licenseReviewedById: uuid("license_reviewed_by_id").references((): AnyPgColumn => users.id, {
+    onDelete: "set null",
+  }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

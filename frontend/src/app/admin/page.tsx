@@ -32,14 +32,28 @@ type DealerApplication = {
   updatedAt?: string;
 };
 
+type DriverLicenseReview = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  licenseNumber: string | null;
+  licenseExpiryDate: string | null;
+  licenseFrontUrl: string | null;
+  licenseBackUrl: string | null;
+  submittedAt: string;
+};
+
 type AdminDashboardData = {
   stats: {
     totalUsers: number;
     dealerApplications: number;
     pendingDealerApplications: number;
+    pendingLicenseReviews: number;
   };
   applications: DealerApplication[];
   users: User[];
+  driverLicenseReviews: DriverLicenseReview[];
 };
 
 type ApiResponse = {
@@ -48,7 +62,7 @@ type ApiResponse = {
   data?: AdminDashboardData;
 };
 
-type ActiveTab = "overview" | "dealers" | "chats" | "users";
+type ActiveTab = "overview" | "dealers" | "licenses" | "chats" | "users";
 
 export default function AdminPage() {
   const [data, setData] = useState<AdminDashboardData | null>(null);
@@ -62,6 +76,9 @@ export default function AdminPage() {
   const [dealerSearch, setDealerSearch] = useState("");
   const [dealerStatusFilter, setDealerStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
   const [processingDealerId, setProcessingDealerId] = useState<string | null>(null);
+  const [processingLicenseId, setProcessingLicenseId] = useState<string | null>(null);
+  const [licenseReviewMessage, setLicenseReviewMessage] = useState("");
+  const [licenseRejectionReasons, setLicenseRejectionReasons] = useState<Record<string, string>>({});
 
   // User directory filters
   const [userSearch, setUserSearch] = useState("");
@@ -132,6 +149,40 @@ export default function AdminPage() {
       const result = await response.json();
       if (!response.ok || !result.success) {
         throw new Error(result.message ?? `Failed to ${decision} application.`);
+      }
+
+      async function handleReviewDriverLicense(
+        userId: string,
+        decision: "approved" | "rejected",
+      ) {
+        try {
+          setProcessingLicenseId(userId);
+          setLicenseReviewMessage("");
+          const token = sessionStorage.getItem("drivenow_access_token");
+          const reason = licenseRejectionReasons[userId]?.trim() ?? "";
+          const response = await fetch(`${API_URL}/driver-licenses/${userId}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { Authorization: `****** } : {}),
+            },
+            body: JSON.stringify(decision === "rejected" ? { decision, reason } : { decision }),
+          });
+          const result = (await response.json()) as { success: boolean; message?: string };
+          if (!response.ok || !result.success) {
+            throw new Error(result.message ?? "Unable to complete license review.");
+          }
+          setLicenseRejectionReasons((current) => {
+            const next = { ...current };
+            delete next[userId];
+            return next;
+          });
+          await fetchDashboardData();
+        } catch (error) {
+          setLicenseReviewMessage(error instanceof Error ? error.message : "Unable to complete license review.");
+        } finally {
+          setProcessingLicenseId(null);
+        }
       }
 
       await fetchDashboardData();
@@ -323,6 +374,23 @@ export default function AdminPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
               </svg>
               Chat Safety & Reports
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("licenses")}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                activeTab === "licenses"
+                  ? "bg-[#123b35] text-white shadow-xs"
+                  : "text-[#68756f] hover:bg-[#e9eee7] hover:text-[#123b35]"
+              }`}
+            >
+              Driver License Reviews
+              {data?.stats.pendingLicenseReviews ? (
+                <span className="rounded-full bg-[#d9a441] px-2 py-0.5 text-xs font-bold text-[#123b35]">
+                  {data.stats.pendingLicenseReviews}
+                </span>
+              ) : null}
             </button>
 
             <button
@@ -685,6 +753,127 @@ export default function AdminPage() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* DRIVER LICENSE REVIEW */}
+            {activeTab === "licenses" && (
+              <div className="space-y-6">
+                <div>
+                  <h1 className="text-2xl font-bold text-[#123b35]">Driver License Reviews</h1>
+                  <p className="mt-1 text-sm text-[#68756f]">
+                    Inspect submitted details and both sides of each license. This is a manual document review, not confirmation from the issuing authority.
+                  </p>
+                </div>
+
+                {licenseReviewMessage && (
+                  <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    {licenseReviewMessage}
+                  </p>
+                )}
+
+                {data.driverLicenseReviews.length === 0 ? (
+                  <div className="rounded-3xl border border-[#e2ded5] bg-[#fffdf9] p-12 text-center">
+                    <h2 className="font-bold text-[#123b35]">No licenses waiting for review</h2>
+                    <p className="mt-2 text-sm text-[#68756f]">New submissions will appear here.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {data.driverLicenseReviews.map((submission) => {
+                      const reason = licenseRejectionReasons[submission.id] ?? "";
+                      const expired = Boolean(
+                        submission.licenseExpiryDate &&
+                        submission.licenseExpiryDate <= new Date().toISOString().slice(0, 10),
+                      );
+                      return (
+                        <article key={submission.id} className="rounded-3xl border border-[#e2ded5] bg-[#fffdf9] p-6 shadow-xs">
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div>
+                              <h2 className="text-lg font-bold text-[#123b35]">{submission.fullName}</h2>
+                              <p className="mt-1 text-sm text-[#68756f]">{submission.email} · {submission.phone}</p>
+                              <dl className="mt-4 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+                                <div>
+                                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#87928c]">License number</dt>
+                                  <dd className="mt-1 font-medium text-[#18211f]">{submission.licenseNumber || "Not provided"}</dd>
+                                </div>
+                                <div>
+                                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#87928c]">Expires</dt>
+                                  <dd className={`mt-1 font-medium ${expired ? "text-[#b42318]" : "text-[#18211f]"}`}>
+                                    {submission.licenseExpiryDate || "Not provided"}{expired ? " · Expired" : ""}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#87928c]">Submitted</dt>
+                                  <dd className="mt-1 font-medium text-[#18211f]">{formatDate(submission.submittedAt)}</dd>
+                                </div>
+                              </dl>
+                            </div>
+                            <span className="w-fit rounded-full bg-[#fff3d6] px-3 py-1 text-xs font-bold text-[#b4801e]">Pending review</span>
+                          </div>
+
+                          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                            {([
+                              ["front", submission.licenseFrontUrl],
+                              ["back", submission.licenseBackUrl],
+                            ] as const).map(([side, url]) => (
+                              <div key={side}>
+                                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#68756f]">License {side}</p>
+                                {url ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewDocUrl({ url, title: `${submission.fullName} - License ${side}` })}
+                                    className="block w-full overflow-hidden rounded-xl border border-[#d6dcd5] bg-[#f4f1eb] text-left"
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={url} alt={`${submission.fullName}'s license ${side}`} className="h-56 w-full object-contain" />
+                                    <span className="block border-t border-[#d6dcd5] px-3 py-2 text-xs font-semibold text-[#245c4c]">Open full-size image</span>
+                                  </button>
+                                ) : (
+                                  <div className="flex h-56 items-center justify-center rounded-xl bg-[#f4f1eb] text-sm text-[#87928c]">Image missing</div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="mt-5 border-t border-[#e9e5dc] pt-5">
+                            <p className="text-xs leading-5 text-[#68756f]">
+                              Approve only after comparing the photo, entered details, and expiry date. An approval means manually reviewed by DriveNow; it does not prove the licence is genuine.
+                            </p>
+                            <label className="mt-4 block text-xs font-semibold text-[#123b35]">
+                              Rejection reason (required to reject)
+                              <textarea
+                                value={reason}
+                                onChange={(event) => setLicenseRejectionReasons((current) => ({ ...current, [submission.id]: event.target.value }))}
+                                maxLength={500}
+                                rows={2}
+                                className="field mt-2 min-h-20"
+                                placeholder="Explain what needs correction so the driver can resubmit."
+                              />
+                            </label>
+                            <div className="mt-4 flex flex-wrap gap-3">
+                              <button
+                                type="button"
+                                disabled={processingLicenseId === submission.id || expired}
+                                onClick={() => void handleReviewDriverLicense(submission.id, "approved")}
+                                className="rounded-xl bg-[#245c4c] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#123b35] disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {processingLicenseId === submission.id ? "Saving…" : "Approve manual review"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={processingLicenseId === submission.id || reason.trim().length < 10}
+                                onClick={() => void handleReviewDriverLicense(submission.id, "rejected")}
+                                className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-[#b42318] transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                Reject submission
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 )}
               </div>

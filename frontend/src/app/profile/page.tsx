@@ -20,6 +20,9 @@ type ProfileUser = {
   licenseFrontUrl?: string | null;
   licenseBackUrl?: string | null;
   licenseVerified?: boolean;
+  licenseReviewStatus?: "not_submitted" | "pending" | "verified" | "rejected";
+  licenseReviewNote?: string | null;
+  licenseReviewedAt?: string | null;
 };
 
 type ApiResponse = {
@@ -164,6 +167,33 @@ export default function ProfilePage() {
     }
   }
 
+  async function submitLicenseForReview() {
+    const headers = authorizationHeaders();
+    if (!headers) {
+      router.replace("/login");
+      return;
+    }
+
+    setSaving(true);
+    setLicenseMessage("");
+    try {
+      const response = await fetch(`${API_URL}/me/license/submit`, {
+        method: "POST",
+        headers,
+      });
+      const result = (await response.json()) as ApiResponse;
+      if (!response.ok || !result.success || !result.data?.user) {
+        throw new Error(result.message ?? "Unable to submit your license for review");
+      }
+      setUser(result.data.user);
+      setLicenseMessage(result.message ?? "Your license was submitted for manual admin review.");
+    } catch (error) {
+      setLicenseMessage(error instanceof Error ? error.message : "Unable to submit your license for review");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function uploadPicture(picture: File) {
     const headers = authorizationHeaders();
     if (!headers) {
@@ -214,6 +244,18 @@ export default function ProfilePage() {
     setSelectedPicture(picture);
     if (picture) void uploadPicture(picture);
   }
+
+  const licenseDetailsAreSaved =
+    Boolean(user) &&
+    licenseNumber.trim() === (user?.licenseNumber ?? "") &&
+    licenseExpiryDate === (user?.licenseExpiryDate ?? "");
+  const licenseIsComplete =
+    licenseDetailsAreSaved &&
+    Boolean(licenseNumber.trim()) &&
+    Boolean(licenseExpiryDate) &&
+    Boolean(user?.licenseFrontUrl) &&
+    Boolean(user?.licenseBackUrl) &&
+    licenseExpiryDate > new Date().toISOString().slice(0, 10);
 
   if (loading) {
     return <main className="min-h-screen bg-[#f4f1eb] p-8 text-center text-sm text-[#68756f]">Loading your profile…</main>;
@@ -276,20 +318,27 @@ export default function ProfilePage() {
                     </div>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        user.licenseVerified
+                        user.licenseReviewStatus === "verified" || user.licenseVerified
                           ? "bg-[#ecfdf3] text-[#027a48]"
-                          : user.licenseNumber
+                          : user.licenseReviewStatus === "pending"
                           ? "bg-[#fff3d6] text-[#b4801e]"
-                          : "bg-[#f4f1eb] text-[#87928c]"
+                          : user.licenseReviewStatus === "rejected"
+                          ? "bg-[#fef3f2] text-[#b42318]"
+                          : "bg-[#f4f1eb] text-[#68756f]"
                       }`}
                     >
-                      {user.licenseVerified
-                        ? "✓ Verified Driver"
-                        : user.licenseNumber
-                        ? "Pending Dealer Check"
-                        : "Not Provided"}
+                      {user.licenseReviewStatus === "verified" || user.licenseVerified
+                        ? "Manually reviewed"
+                        : user.licenseReviewStatus === "pending"
+                        ? "Pending admin review"
+                        : user.licenseReviewStatus === "rejected"
+                        ? "Changes requested"
+                        : "Not submitted"}
                     </span>
                   </div>
+                  <p className="mt-2 text-xs leading-5 text-[#68756f]">
+                    Admin review checks the submitted details and images; it does not confirm authenticity with the licensing authority.
+                  </p>
 
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <label className="block text-xs font-semibold text-[#123b35]">
@@ -380,6 +429,39 @@ export default function ProfilePage() {
 
                   {licenseMessage && (
                     <p className="mt-3 text-xs font-semibold text-[#245c4c]">{licenseMessage}</p>
+                  )}
+                  {user.licenseReviewStatus === "rejected" && user.licenseReviewNote && (
+                    <p className="mt-3 rounded-xl bg-[#fef3f2] px-3 py-2 text-xs leading-5 text-[#b42318]">
+                      Admin feedback: {user.licenseReviewNote}
+                    </p>
+                  )}
+                  {user.licenseReviewStatus === "verified" && user.licenseReviewedAt && (
+                    <p className="mt-3 text-xs text-[#68756f]">
+                      Manually reviewed on {new Date(user.licenseReviewedAt).toLocaleDateString()}.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void submitLicenseForReview()}
+                    disabled={
+                      saving ||
+                      uploadingLicenseSide !== null ||
+                      !licenseIsComplete ||
+                      user.licenseReviewStatus === "pending" ||
+                      (user.licenseReviewStatus === "verified" && user.licenseVerified)
+                    }
+                    className="mt-4 rounded-xl bg-[#123b35] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#245c4c] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {user.licenseReviewStatus === "pending"
+                      ? "Submitted for review"
+                      : user.licenseReviewStatus === "verified" && user.licenseVerified
+                      ? "Manually reviewed"
+                      : "Submit license for review"}
+                  </button>
+                  {!licenseIsComplete && user.licenseReviewStatus !== "pending" && (
+                    <p className="mt-2 text-xs text-[#87928c]">
+                      Save your license number and future expiry date, then upload clear photos of both sides before submitting.
+                    </p>
                   )}
                 </div>
 
