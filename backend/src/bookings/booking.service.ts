@@ -39,6 +39,18 @@ export async function createBookingRequest(input: {
   }
 
   const result = await db.transaction(async (tx) => {
+    const [customer] = await tx
+      .select({ licenseVerified: users.licenseVerified })
+      .from(users)
+      .where(eq(users.id, input.customerId))
+      .for("update");
+
+    if (!customer?.licenseVerified) {
+      const error = new Error("Your driver's license must be approved before you can request a booking.");
+      error.name = "DriverLicenseNotVerifiedError";
+      throw error;
+    }
+
     const [lockedVehicle] = await tx
       .select({ id: vehicles.id })
       .from(vehicles)

@@ -61,6 +61,7 @@ export default function VehicleDetailsPage() {
   const [endDate, setEndDate] = useState("");
   const [message, setMessage] = useState("");
   const [bookingError, setBookingError] = useState("");
+  const [licenseApprovalRequired, setLicenseApprovalRequired] = useState(false);
   const [bookingConfirmation, setBookingConfirmation] = useState<BookingConfirmation | null>(null);
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
   const [isSelfDriving, setIsSelfDriving] = useState(true);
@@ -163,9 +164,13 @@ export default function VehicleDetailsPage() {
       });
       const result = await response.json() as {
         success: boolean;
+        code?: string;
         message?: string;
         data?: { booking: BookingConfirmation };
       };
+      if (result.code === "DRIVER_LICENSE_NOT_VERIFIED") {
+        setLicenseApprovalRequired(true);
+      }
       if (!response.ok || !result.success || !result.data?.booking) {
         throw new Error(result.message ?? "Unable to send your rental request.");
       }
@@ -400,7 +405,16 @@ export default function VehicleDetailsPage() {
                     <span className="ml-1 font-normal text-[#68756f]">({rentalDays} {rentalDays === 1 ? "day" : "days"}; additional fees may apply)</span>
                   </p>
                 )}
-                {bookingError && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{bookingError}</p>}
+                {bookingError && (
+                  <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
+                    <p>{bookingError}</p>
+                    {licenseApprovalRequired && (
+                      <Link href="/profile" className="mt-2 inline-flex font-bold underline">
+                        Add your license and submit it for review
+                      </Link>
+                    )}
+                  </div>
+                )}
                 {bookingConfirmation && (
                   <div role="status" className="rounded-xl border border-[#b8d7c0] bg-[#e6f2e8] p-4 text-sm leading-6 text-[#245c4c]">
                     <p className="font-bold">

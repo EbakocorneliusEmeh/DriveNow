@@ -48,6 +48,14 @@ router.post("/", requireRole("customer"), async (req, res) => {
       res.status(400).json({ success: false, message: error.message });
       return;
     }
+    if (error instanceof Error && error.name === "DriverLicenseNotVerifiedError") {
+      res.status(403).json({
+        success: false,
+        code: "DRIVER_LICENSE_NOT_VERIFIED",
+        message: error.message,
+      });
+      return;
+    }
     if (error instanceof Error && error.name === "VehicleUnavailableError") {
       res.status(404).json({ success: false, message: error.message });
       return;

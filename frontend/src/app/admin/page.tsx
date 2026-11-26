@@ -151,46 +151,46 @@ export default function AdminPage() {
         throw new Error(result.message ?? `Failed to ${decision} application.`);
       }
 
-      async function handleReviewDriverLicense(
-        userId: string,
-        decision: "approved" | "rejected",
-      ) {
-        try {
-          setProcessingLicenseId(userId);
-          setLicenseReviewMessage("");
-          const token = sessionStorage.getItem("drivenow_access_token");
-          const reason = licenseRejectionReasons[userId]?.trim() ?? "";
-          const response = await fetch(`${API_URL}/driver-licenses/${userId}`, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              ...(token ? { Authorization: `****** } : {}),
-            },
-            body: JSON.stringify(decision === "rejected" ? { decision, reason } : { decision }),
-          });
-          const result = (await response.json()) as { success: boolean; message?: string };
-          if (!response.ok || !result.success) {
-            throw new Error(result.message ?? "Unable to complete license review.");
-          }
-          setLicenseRejectionReasons((current) => {
-            const next = { ...current };
-            delete next[userId];
-            return next;
-          });
-          await fetchDashboardData();
-        } catch (error) {
-          setLicenseReviewMessage(error instanceof Error ? error.message : "Unable to complete license review.");
-        } finally {
-          setProcessingLicenseId(null);
-        }
-      }
-
       await fetchDashboardData();
     } catch (error) {
       alert(error instanceof Error ? error.message : "Unable to complete application review.");
     } finally {
       setProcessingDealerId(null);
       setRejectModalTarget(null);
+    }
+  }
+
+  async function handleReviewDriverLicense(
+    userId: string,
+    decision: "approved" | "rejected",
+  ) {
+    try {
+      setProcessingLicenseId(userId);
+      setLicenseReviewMessage("");
+      const token = sessionStorage.getItem("drivenow_access_token");
+      const reason = licenseRejectionReasons[userId]?.trim() ?? "";
+      const response = await fetch(`${API_URL}/driver-licenses/${userId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(decision === "rejected" ? { decision, reason } : { decision }),
+      });
+      const result = (await response.json()) as { success: boolean; message?: string };
+      if (!response.ok || !result.success) {
+        throw new Error(result.message ?? "Unable to complete license review.");
+      }
+      setLicenseRejectionReasons((current) => {
+        const next = { ...current };
+        delete next[userId];
+        return next;
+      });
+      await fetchDashboardData();
+    } catch (error) {
+      setLicenseReviewMessage(error instanceof Error ? error.message : "Unable to complete license review.");
+    } finally {
+      setProcessingLicenseId(null);
     }
   }
 

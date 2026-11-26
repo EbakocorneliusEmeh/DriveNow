@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:reconcile-existing": "tsx src/scripts/reconcile-existing-migrations.ts",
     "admin:promote": "tsx src/scripts/promote-admin.ts",
     "admin:list": "tsx src/scripts/list-users.ts",
     "admin:reset-password": "tsx src/scripts/reset-password.ts",
