@@ -4,19 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import GoogleSignInButton from "./GoogleSignInButton";
+import { setStoredTokens } from "@/lib/auth";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api"}/auth`;
 
 type AuthMode = "register" | "login";
-type VerificationTokens = { email: string; phone: string };
 type ApiResponse = {
   success: boolean;
   message?: string;
   data?: {
-    verificationTokens?: VerificationTokens;
     accessToken?: string;
     refreshToken?: string;
     needsPhone?: boolean;
+    user?: {
+      id: string;
+      fullName: string;
+      email: string;
+      role: string;
+    };
   };
 };
 
@@ -50,10 +55,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
       setMessage(result.message ?? (mode === "register" ? "Account created" : "Logged in"));
       if (result.data?.accessToken) {
         setAccessToken(result.data.accessToken);
-        sessionStorage.setItem("drivenow_access_token", result.data.accessToken);
-        if (result.data.refreshToken) {
-          sessionStorage.setItem("drivenow_refresh_token", result.data.refreshToken);
-        }
+        setStoredTokens(result.data.accessToken, result.data.refreshToken);
         router.push("/dashboard");
       }
     } catch (error) {
@@ -85,8 +87,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
         throw new Error("Google sign-in did not return a complete session. Please try again.");
       }
 
-      sessionStorage.setItem("drivenow_access_token", result.data.accessToken);
-      sessionStorage.setItem("drivenow_refresh_token", result.data.refreshToken);
+      setStoredTokens(result.data.accessToken, result.data.refreshToken);
       router.push("/dashboard");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to sign in with Google");

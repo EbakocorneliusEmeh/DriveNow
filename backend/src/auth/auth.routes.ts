@@ -73,7 +73,7 @@ router.post("/register", async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "Account created. Verify your email before logging in.",
+      message: "Account created successfully.",
       data: result,
     });
   } catch (error) {

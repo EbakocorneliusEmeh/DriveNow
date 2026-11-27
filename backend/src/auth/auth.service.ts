@@ -56,14 +56,29 @@ export async function registerUser(input: RegisterInput) {
       emailVerified: true,
       phoneVerified: true,
     })
-    .returning({ id: users.id, fullName: users.fullName, email: users.email });
+    .returning({
+      id: users.id,
+      fullName: users.fullName,
+      email: users.email,
+      phone: users.phone,
+      role: users.role,
+    });
 
   if (!user) {
     throw new Error("User could not be created");
   }
 
+  const refreshToken = createRefreshToken();
+  await db.insert(refreshTokens).values({
+    userId: user.id,
+    tokenHash: hashToken(refreshToken.value),
+    expiresAt: refreshToken.expiresAt,
+  });
+
   return {
     user,
+    accessToken: createAccessToken(user.id, user.role),
+    refreshToken: refreshToken.value,
   };
 }
 
