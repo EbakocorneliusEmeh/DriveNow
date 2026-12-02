@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import PaymentModal, { type PayableBooking } from "@/components/PaymentModal";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api"}/bookings`;
 
@@ -17,6 +18,7 @@ type CustomerBooking = {
   totalDays: number;
   estimatedTotal: number;
   status: "pending" | "confirmed" | "declined" | "cancelled";
+  paymentStatus?: "unpaid" | "paid" | "refunded";
   createdAt: string;
   businessName: string;
 };
@@ -29,6 +31,7 @@ export default function CustomerBookings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState("");
+  const [payingBooking, setPayingBooking] = useState<PayableBooking | null>(null);
 
   const loadBookings = useCallback(async () => {
     const token = sessionStorage.getItem("drivenow_access_token");
@@ -204,11 +207,24 @@ export default function CustomerBookings() {
                   </p>
                 </div>
                 <div className="sm:text-right">
-                  <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ${booking.status === "pending" ? "bg-[#fff3d6] text-[#76571b]" : booking.status === "confirmed" ? "bg-[#e6f2e8] text-[#245c4c]" : "bg-[#f9e5df] text-[#943d22]"}`}>
-                    {booking.status === "pending" ? "Waiting for dealer" : booking.status}
-                  </span>
+                  <div className="flex flex-col sm:items-end gap-1.5">
+                    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ${booking.status === "pending" ? "bg-[#fff3d6] text-[#76571b]" : booking.status === "confirmed" ? "bg-[#e6f2e8] text-[#245c4c]" : "bg-[#f9e5df] text-[#943d22]"}`}>
+                      {booking.status === "pending" ? "Waiting for dealer" : booking.status}
+                    </span>
+                    {booking.status === "confirmed" && (
+                      booking.paymentStatus === "paid" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                          ✓ Paid via MoMo
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                          ⏳ Payment Required
+                        </span>
+                      )
+                    )}
+                  </div>
                   <p className="mt-3 text-sm font-bold text-[#123b35]">{booking.estimatedTotal.toLocaleString()} FCFA estimated</p>
-                  <p className="mt-1 text-xs text-[#87928c]">Additional fees may apply</p>
+                  <p className="mt-1 text-xs text-[#87928c]">0 FCFA platform fee</p>
                 </div>
               </div>
               <p className="mt-4 border-t border-[#e9e5dc] pt-3 text-xs leading-5 text-[#87928c]">
@@ -220,6 +236,49 @@ export default function CustomerBookings() {
                       ? "The dealer could not accept this request. Browse other cars or try different dates."
                       : "This booking request has been cancelled."}
               </p>
+              {/* Payment CTA Banner for Confirmed Bookings */}
+              {booking.status === "confirmed" && booking.paymentStatus !== "paid" && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fcf5e7] p-3.5 border border-[#d9a441]/40">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-2xl">📱</span>
+                    <div>
+                      <p className="text-xs font-bold text-[#123b35]">Booking Approved — Payment Required</p>
+                      <p className="text-[11px] text-[#68756f]">Pay with MTN MoMo or Orange Money to secure your car.</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPayingBooking({
+                        id: booking.id,
+                        make: booking.make,
+                        model: booking.model,
+                        year: booking.year,
+                        startDate: booking.startDate,
+                        endDate: booking.endDate,
+                        totalDays: booking.totalDays,
+                        estimatedTotal: booking.estimatedTotal,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#d9a441] px-4 py-2 text-xs font-bold text-[#123b35] transition hover:bg-[#e7b95b] shadow-xs"
+                  >
+                    Pay {booking.estimatedTotal.toLocaleString()} XAF →
+                  </button>
+                </div>
+              )}
+
+              {booking.status === "confirmed" && booking.paymentStatus === "paid" && (
+                <div className="mt-4 flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-2.5 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                  <div className="flex items-center gap-2">
+                    <span className="text-base">✅</span>
+                    <span>Payment Completed ({booking.estimatedTotal.toLocaleString()} XAF via Mobile Money)</span>
+                  </div>
+                  <span className="rounded-full bg-emerald-200/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-900">
+                    Confirmed
+                  </span>
+                </div>
+              )}
+
               {booking.conversationId && (
                 <Link
                   href={`/dashboard/bookings/${booking.id}/chat`}
@@ -245,6 +304,15 @@ export default function CustomerBookings() {
           ))}
         </div>
       )}
+      {/* Standalone Mobile Money Payment Modal */}
+      <PaymentModal
+        isOpen={Boolean(payingBooking)}
+        onClose={() => setPayingBooking(null)}
+        booking={payingBooking}
+        onPaymentSuccess={() => {
+          void loadBookings();
+        }}
+      />
     </section>
   );
 }

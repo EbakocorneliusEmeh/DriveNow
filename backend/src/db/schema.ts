@@ -27,6 +27,9 @@ export const dealerApprovalStatus = pgEnum("dealer_approval_status", [
 
 export const vehicleListingStatus = pgEnum("vehicle_listing_status", ["draft", "published"]);
 export const bookingStatus = pgEnum("booking_status", ["pending", "confirmed", "declined", "cancelled"]);
+export const bookingPaymentStatus = pgEnum("booking_payment_status", ["unpaid", "paid", "refunded"]);
+export const paymentStatus = pgEnum("payment_status", ["pending", "successful", "failed"]);
+export const paymentOperator = pgEnum("payment_operator", ["MTN", "ORANGE"]);
 export const driverLicenseReviewStatus = pgEnum("driver_license_review_status", [
   "not_submitted",
   "pending",
@@ -164,6 +167,7 @@ export const bookings = pgTable("bookings", {
   estimatedTotal: integer("estimated_total").notNull(),
   message: text("message").notNull().default(""),
   status: bookingStatus("status").default("pending").notNull(),
+  paymentStatus: bookingPaymentStatus("payment_status").default("unpaid").notNull(),
   cancelledById: uuid("cancelled_by_id").references(() => users.id, { onDelete: "set null" }),
   isSelfDriving: boolean("is_self_driving").default(true).notNull(),
   driverName: text("driver_name"),
@@ -294,6 +298,37 @@ export const reviews = pgTable("reviews", {
   comment: text("comment").notNull(),
   dealerResponse: text("dealer_response"),
   dealerRespondedAt: timestamp("dealer_responded_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const payments = pgTable("payments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  bookingId: uuid("booking_id")
+    .references(() => bookings.id, { onDelete: "cascade" })
+    .notNull(),
+  customerId: uuid("customer_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  dealerProfileId: uuid("dealer_profile_id")
+    .references(() => dealerProfiles.id, { onDelete: "cascade" })
+    .notNull(),
+  amount: integer("amount").notNull(),
+  currency: text("currency").default("XAF").notNull(),
+  operator: paymentOperator("operator").notNull(),
+  phoneNumber: text("phone_number").notNull(),
+  campayReference: text("campay_reference").notNull().unique(),
+  operatorReference: text("operator_reference"),
+  status: paymentStatus("status").default("pending").notNull(),
+  platformFee: integer("platform_fee").default(0).notNull(),
+  dealerPayoutAmount: integer("dealer_payout_amount").notNull(),
+  description: text("description"),
+  failureReason: text("failure_reason"),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

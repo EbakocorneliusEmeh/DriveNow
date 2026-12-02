@@ -17,6 +17,7 @@ type BookingRequest = {
   estimatedTotal: number;
   message: string;
   status: "pending" | "confirmed" | "declined" | "cancelled";
+  paymentStatus?: "unpaid" | "paid" | "refunded";
   createdAt: string;
   customerName: string;
   customerEmail: string;
@@ -170,15 +171,32 @@ export default function BookingRequests() {
                     {booking.startDate} – {booking.endDate} · {booking.totalDays} {booking.totalDays === 1 ? "day" : "days"}
                   </p>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${booking.status === "pending" ? "bg-[#fff3d6] text-[#76571b]" : booking.status === "confirmed" ? "bg-[#e6f2e8] text-[#245c4c]" : "bg-[#f9e5df] text-[#943d22]"}`}>
-                  {booking.status}
-                </span>
+                <div className="flex flex-col sm:items-end gap-1.5">
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${booking.status === "pending" ? "bg-[#fff3d6] text-[#76571b]" : booking.status === "confirmed" ? "bg-[#e6f2e8] text-[#245c4c]" : "bg-[#f9e5df] text-[#943d22]"}`}>
+                    {booking.status}
+                  </span>
+                  {booking.status === "confirmed" && (
+                    booking.paymentStatus === "paid" ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                        ✓ Paid via MoMo (100% Payout)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                        ⏳ Awaiting Customer Payment
+                      </span>
+                    )
+                  )}
+                </div>
               </div>
               <div className="mt-4 grid gap-2 text-sm text-[#68756f] sm:grid-cols-2">
                 <p><span className="font-semibold text-[#123b35]">Customer:</span> {booking.customerName}</p>
                 <p><span className="font-semibold text-[#123b35]">Phone:</span> <a className="underline" href={`tel:${booking.customerPhone}`}>{booking.customerPhone}</a></p>
                 <p><span className="font-semibold text-[#123b35]">Email:</span> <a className="underline" href={`mailto:${booking.customerEmail}`}>{booking.customerEmail}</a></p>
-                <p><span className="font-semibold text-[#123b35]">Estimated total:</span> {booking.estimatedTotal.toLocaleString()} FCFA</p>
+                <p>
+                  <span className="font-semibold text-[#123b35]">Payout:</span>{" "}
+                  <span className="font-bold text-[#123b35]">{booking.estimatedTotal.toLocaleString()} FCFA</span>{" "}
+                  <span className="text-[11px] font-semibold text-[#245c4c]">(0% fee promo)</span>
+                </p>
               </div>
 
               {/* Driver & License Verification Card */}

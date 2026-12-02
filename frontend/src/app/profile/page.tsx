@@ -177,6 +177,20 @@ export default function ProfilePage() {
     setSaving(true);
     setLicenseMessage("");
     try {
+      const saveResponse = await fetch(`${API_URL}/me`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          licenseNumber: licenseNumber.trim() || null,
+          licenseExpiryDate: licenseExpiryDate || null,
+        }),
+      });
+      const saveResult = (await saveResponse.json()) as ApiResponse;
+      if (!saveResponse.ok || !saveResult.success || !saveResult.data?.user) {
+        throw new Error(saveResult.message ?? "Unable to save your license details");
+      }
+      setUser(saveResult.data.user);
+
       const response = await fetch(`${API_URL}/me/license/submit`, {
         method: "POST",
         headers,
@@ -245,12 +259,7 @@ export default function ProfilePage() {
     if (picture) void uploadPicture(picture);
   }
 
-  const licenseDetailsAreSaved =
-    Boolean(user) &&
-    licenseNumber.trim() === (user?.licenseNumber ?? "") &&
-    licenseExpiryDate === (user?.licenseExpiryDate ?? "");
   const licenseIsComplete =
-    licenseDetailsAreSaved &&
     Boolean(licenseNumber.trim()) &&
     Boolean(licenseExpiryDate) &&
     Boolean(user?.licenseFrontUrl) &&
