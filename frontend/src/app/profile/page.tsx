@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import MobileNav, { MobileDrawer, MobileMenuButton } from "@/components/MobileNav";
 
 const API_ORIGIN = "http://localhost:4000";
 const API_URL = `${API_ORIGIN}/api/auth`;
@@ -49,6 +50,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   function authorizationHeaders() {
     const token = sessionStorage.getItem("drivenow_access_token");
@@ -271,18 +273,24 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f1eb] px-5 py-8 text-[#18211f] sm:px-10 sm:py-12">
+    <main className="min-h-screen bg-[#f4f1eb] px-4 py-5 pb-24 text-[#18211f] sm:px-10 sm:py-12 lg:pb-12">
+      <MobileDrawer isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <div className="mx-auto max-w-3xl">
-        <Link href="/dashboard" className="text-sm font-bold text-[#245c4c]">← Back to dashboard</Link>
-        <section className="mt-7 overflow-hidden rounded-[2rem] bg-[#fffdf9] shadow-xl shadow-[#123b35]/10">
-          <div className="bg-[#123b35] px-7 py-10 text-[#f4f1eb] sm:px-10">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <MobileMenuButton onClick={() => setMobileMenuOpen(true)} />
+            <Link href="/dashboard" className="text-sm font-bold text-[#245c4c]">← Back to dashboard</Link>
+          </div>
+        </div>
+        <section className="mt-5 overflow-hidden rounded-[1.5rem] bg-[#fffdf9] shadow-xl shadow-[#123b35]/10 sm:mt-7 sm:rounded-[2rem]">
+          <div className="bg-[#123b35] px-5 py-7 text-[#f4f1eb] sm:px-10 sm:py-10">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#d9a441]">Your account</p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-[-0.06em] sm:text-5xl">Edit your profile.</h1>
-            <p className="mt-4 max-w-xl text-sm leading-6 text-[#b8ccc5]">Update your name and profile picture. Your contact details stay protected by account verification.</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.05em] sm:mt-4 sm:text-5xl sm:tracking-[-0.06em]">Edit your profile.</h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[#b8ccc5] sm:mt-4">Update your name and profile picture. Your contact details stay protected by account verification.</p>
           </div>
 
           {user ? (
-            <div className="grid gap-10 p-7 sm:p-10 md:grid-cols-[200px_1fr]">
+            <div className="grid gap-8 p-5 sm:gap-10 sm:p-10 md:grid-cols-[200px_1fr]">
               <section>
                 <h2 className="text-sm font-bold text-[#123b35]">Profile picture</h2>
                 <div className="mt-4 flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-[#d9a441] text-3xl font-bold text-[#123b35]">
@@ -475,7 +483,7 @@ export default function ProfilePage() {
                 </div>
 
                 {message && <p role="status" className="rounded-xl bg-[#edf4ef] p-4 text-sm leading-6 text-[#245c4c]">{message}</p>}
-                <button disabled={saving} className="rounded-xl bg-[#123b35] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#1d5148] disabled:opacity-60">{saving ? "Saving…" : "Save changes"}</button>
+                <button disabled={saving} className="w-full rounded-xl bg-[#123b35] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#1d5148] disabled:opacity-60 sm:w-auto">{saving ? "Saving…" : "Save changes"}</button>
               </form>
             </div>
           ) : (
@@ -483,6 +491,7 @@ export default function ProfilePage() {
           )}
         </section>
       </div>
+      <MobileNav />
     </main>
   );
 }

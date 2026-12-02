@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import MobileNav, { MobileDrawer, MobileMenuButton } from "@/components/MobileNav";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnreadChatCount } from "@/hooks/useUnreadChatCount";
 import VehicleList from "./VehicleList";
@@ -35,6 +36,7 @@ export default function DealerDashboardPage() {
   const [profile, setProfile] = useState<DealerProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [error, setError] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading && role !== "dealer") {
@@ -112,35 +114,39 @@ export default function DealerDashboardPage() {
   }[profile.approvalStatus];
 
   return (
-    <main className="min-h-screen bg-[#f4f1eb] px-5 py-8 text-[#18211f] sm:px-10 sm:py-12">
+    <main className="min-h-screen bg-[#f4f1eb] px-4 py-5 pb-24 text-[#18211f] sm:px-10 sm:py-12 lg:pb-12">
+      <MobileDrawer isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <div className="mx-auto max-w-6xl">
-        <nav className="flex items-center justify-between">
-          <Link href="/" className="text-xl font-bold tracking-[-0.06em] text-[#123b35]">
-            Drive<span className="text-[#d9a441]">Now</span>
-          </Link>
+        <nav className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <MobileMenuButton onClick={() => setMobileMenuOpen(true)} />
+            <Link href="/" className="text-xl font-bold tracking-[-0.06em] text-[#123b35]">
+              Drive<span className="text-[#d9a441]">Now</span>
+            </Link>
+          </div>
           <div className="flex items-center gap-2">
             <Link
               href="/dashboard/messages"
-              className="rounded-full border border-[#d6dcd5] bg-[#fffdf9] px-4 py-2 text-sm font-semibold text-[#245c4c] transition hover:bg-[#e9eee7]"
+              className="rounded-full border border-[#d6dcd5] bg-[#fffdf9] px-3 py-1.5 text-xs font-semibold text-[#245c4c] transition hover:bg-[#e9eee7] sm:px-4 sm:py-2 sm:text-sm"
             >
               Messages{unreadMessageCount > 0 && (
-                <span className="ml-2 rounded-full bg-[#d9a441] px-2 py-0.5 text-[10px] font-bold text-[#18211f]">
+                <span className="ml-1.5 rounded-full bg-[#d9a441] px-2 py-0.5 text-[10px] font-bold text-[#18211f]">
                   {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
                 </span>
               )}
             </Link>
             <Link
               href="/dashboard"
-              className="rounded-full border border-[#d6dcd5] bg-[#fffdf9] px-4 py-2 text-sm font-semibold text-[#245c4c] transition hover:bg-[#e9eee7]"
+              className="rounded-full border border-[#d6dcd5] bg-[#fffdf9] px-3 py-1.5 text-xs font-semibold text-[#245c4c] transition hover:bg-[#e9eee7] sm:px-4 sm:py-2 sm:text-sm"
             >
-              Main dashboard
+              Explore
             </Link>
           </div>
         </nav>
         {unreadMessagesError && <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{unreadMessagesError}</p>}
 
-        <section className="mt-8 overflow-hidden rounded-3xl border border-[#e2ded5] bg-[#fffdf9] shadow-sm">
-          <div className="relative z-0 flex h-80 items-center justify-center overflow-hidden bg-gradient-to-br from-[#123b35] via-[#245c4c] to-[#527866] sm:h-[30rem]">
+        <section className="mt-6 overflow-hidden rounded-3xl border border-[#e2ded5] bg-[#fffdf9] shadow-sm sm:mt-8">
+          <div className="relative z-0 flex h-52 items-center justify-center overflow-hidden bg-gradient-to-br from-[#123b35] via-[#245c4c] to-[#527866] sm:h-[30rem]">
             <div className="absolute -right-10 -top-32 h-80 w-80 rounded-full border-[3rem] border-white/10" />
             <div className="absolute -bottom-36 left-1/3 h-72 w-72 rounded-full border-[3rem] border-[#d9a441]/20" />
             {profile.logoUrl ? (
@@ -152,26 +158,26 @@ export default function DealerDashboardPage() {
                 className="z-10 object-cover"
               />
             ) : (
-              <div className="z-10 px-6 text-center text-4xl font-bold tracking-tight text-white/90 sm:text-5xl">
+              <div className="z-10 px-6 text-center text-2xl font-bold tracking-tight text-white/90 sm:text-5xl">
                 {profile.businessName}
               </div>
             )}
-            <div className="absolute left-6 top-6 z-10 rounded-full bg-black/15 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-white/90 sm:left-8 sm:top-8">
+            <div className="absolute left-4 top-4 z-10 rounded-full bg-black/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/90 sm:left-8 sm:top-8 sm:px-3 sm:py-1.5 sm:text-xs">
               Dealer workspace
             </div>
             <Link
               href="/dashboard/dealer/profile#business-logo"
-              className="absolute right-6 top-6 z-20 inline-flex items-center gap-2 rounded-full border border-white/30 bg-[#123b35]/85 px-4 py-2 text-xs font-semibold text-white shadow-sm backdrop-blur transition hover:bg-[#123b35] sm:right-8 sm:top-8"
+              className="absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-[#123b35]/85 px-3 py-1.5 text-xs font-semibold text-white shadow-sm backdrop-blur transition hover:bg-[#123b35] sm:right-8 sm:top-8 sm:px-4 sm:py-2"
             >
               <span aria-hidden="true">✎</span>
               Change logo
             </Link>
           </div>
 
-          <div className="px-6 pb-7 sm:px-10 sm:pb-9">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-              <div className="relative z-20 -mt-16 flex min-w-0 flex-col gap-4 sm:-mt-[4.5rem] sm:flex-row sm:items-end sm:gap-5">
-                <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-[#fffdf9] bg-[#d9a441] text-4xl font-bold text-[#123b35] shadow-lg sm:h-36 sm:w-36">
+          <div className="px-4 pb-6 sm:px-10 sm:pb-9">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="relative z-20 -mt-12 flex min-w-0 flex-col gap-3 sm:-mt-[4.5rem] sm:flex-row sm:items-end sm:gap-5">
+                <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-[#fffdf9] bg-[#d9a441] text-3xl font-bold text-[#123b35] shadow-lg sm:h-36 sm:w-36 sm:text-4xl">
                   {profile.profilePictureUrl ? (
                     <Image
                       src={profile.profilePictureUrl}
@@ -199,7 +205,7 @@ export default function DealerDashboardPage() {
 
               <Link
                 href="/dashboard/dealer/profile"
-                className="inline-flex shrink-0 translate-y-2 items-center justify-center gap-2 rounded-xl bg-[#123b35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#245c4c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123b35]"
+                className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#123b35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#245c4c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123b35] sm:w-auto sm:translate-y-2"
               >
                 <span aria-hidden="true">✎</span>
                 Edit profile
@@ -226,6 +232,7 @@ export default function DealerDashboardPage() {
         <BookingRequests />
         <VehicleList />
       </div>
+      <MobileNav />
     </main>
   );
 }

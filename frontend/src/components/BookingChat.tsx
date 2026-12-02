@@ -677,7 +677,7 @@ export default function BookingChat({ bookingId }: { bookingId: string }) {
         </p>
       )}
 
-      <div className="flex h-[min(60vh,36rem)] flex-col gap-3 overflow-y-auto bg-[#f8f6f1] p-4 sm:p-6" aria-live="polite">
+      <div className="flex h-[min(56dvh,36rem)] min-h-[18rem] flex-col gap-3 overflow-y-auto bg-[#f8f6f1] p-3.5 sm:h-[min(60vh,36rem)] sm:p-6" aria-live="polite">
         {messages.length === 0 ? (
           <div className="m-auto max-w-sm text-center">
             <p className="font-semibold text-[#123b35]">Start the conversation</p>
@@ -767,7 +767,7 @@ export default function BookingChat({ bookingId }: { bookingId: string }) {
 
       {error && <p role="alert" className="border-t border-red-100 bg-red-50 px-5 py-3 text-sm text-red-800">{error}</p>}
       {outboxError && <p role="alert" className="border-t border-amber-100 bg-amber-50 px-5 py-3 text-sm text-amber-900">{outboxError}</p>}
-      <form onSubmit={sendMessage} className="flex items-end gap-3 border-t border-[#e9e5dc] p-4 sm:p-5">
+      <form onSubmit={sendMessage} className="flex flex-col gap-2.5 border-t border-[#e9e5dc] p-3 sm:flex-row sm:items-end sm:gap-3 sm:p-5">
         <label className="sr-only" htmlFor="chat-message">Write a message</label>
         <textarea
           id="chat-message"
@@ -784,24 +784,26 @@ export default function BookingChat({ bookingId }: { bookingId: string }) {
           rows={2}
           disabled={sending || isCancelled}
           placeholder={isCancelled ? "Messaging is closed for this cancelled booking" : connected ? "Write a message…" : "Write a message — it will queue until you reconnect"}
-          className="min-h-12 flex-1 resize-y rounded-xl border border-[#d6dcd5] bg-white px-4 py-3 text-sm text-[#18211f] outline-none transition focus:border-[#245c4c] focus:ring-2 focus:ring-[#245c4c]/15 disabled:bg-[#f4f1eb] disabled:text-[#87928c]"
+          className="min-h-12 w-full flex-1 resize-y rounded-xl border border-[#d6dcd5] bg-white px-4 py-3 text-base text-[#18211f] outline-none transition focus:border-[#245c4c] focus:ring-2 focus:ring-[#245c4c]/15 disabled:bg-[#f4f1eb] disabled:text-[#87928c] sm:text-sm"
         />
-        <button
-          type="button"
-          onClick={isRecording ? stopRecordingVoice : startRecordingVoice}
-          disabled={sending || isCancelled}
-          className={`shrink-0 rounded-xl px-4 py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${isRecording ? "bg-[#943d22] hover:bg-[#7f3627]" : "bg-[#245c4c] hover:bg-[#1a413a]"}`}
-          aria-label={isRecording ? "Stop recording voice note" : "Record a voice note"}
-        >
-          {isRecording ? `Stop ${recordingSeconds}s` : "Voice"}
-        </button>
-        <button
-          type="submit"
-          disabled={!messageText.trim() || sending || isCancelled}
-          className="shrink-0 rounded-xl bg-[#123b35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#245c4c] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {sending ? (connected ? "Sending…" : "Queued…") : "Send"}
-        </button>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:gap-3">
+          <button
+            type="button"
+            onClick={isRecording ? stopRecordingVoice : startRecordingVoice}
+            disabled={sending || isCancelled}
+            className={`shrink-0 rounded-xl px-4 py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${isRecording ? "bg-[#943d22] hover:bg-[#7f3627]" : "bg-[#245c4c] hover:bg-[#1a413a]"}`}
+            aria-label={isRecording ? "Stop recording voice note" : "Record a voice note"}
+          >
+            {isRecording ? `Stop ${recordingSeconds}s` : "🎙 Voice"}
+          </button>
+          <button
+            type="submit"
+            disabled={!messageText.trim() || sending || isCancelled}
+            className="shrink-0 rounded-xl bg-[#123b35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#245c4c] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {sending ? (connected ? "Sending…" : "Queued…") : "Send"}
+          </button>
+        </div>
       </form>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9e5dc] px-4 py-3 sm:px-5">

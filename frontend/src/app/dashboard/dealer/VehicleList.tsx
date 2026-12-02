@@ -290,24 +290,24 @@ export default function VehicleList() {
       aria-labelledby="inventory-heading"
       className="mt-8 overflow-hidden rounded-3xl border border-[#e2ded5] bg-[#fffdf9] shadow-sm"
     >
-      <div className="flex flex-col gap-3 border-b border-[#e9e5dc] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <div className="flex flex-col gap-3 border-b border-[#e9e5dc] px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div>
           <h2 id="inventory-heading" className="text-lg font-semibold tracking-tight text-[#123b35]">
             Vehicle inventory
           </h2>
           <p className="mt-1 text-sm text-[#68756f]">Manage the vehicles your customers can book.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3 sm:justify-end">
           <span className="rounded-full bg-[#e9eee7] px-3 py-1 text-xs font-semibold text-[#245c4c]">
             {vehicles.length} {vehicles.length === 1 ? "vehicle" : "vehicles"}
           </span>
           <Link href="/dashboard/dealer/vehicles/new" className="rounded-xl bg-[#d9a441] px-4 py-2.5 text-sm font-bold text-[#18211f] transition hover:bg-[#e7b95b]">
-            Add vehicle
+            + Add vehicle
           </Link>
         </div>
       </div>
 
-      <div className="p-6 sm:p-8">
+      <div className="p-4 sm:p-8">
         {error && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         {loading ? (
           <p role="status" className="py-12 text-center text-sm text-[#68756f]">Loading your inventory…</p>
@@ -341,8 +341,8 @@ export default function VehicleList() {
                   </div>
                   <p className="mt-3 line-clamp-2 text-sm leading-5 text-[#68756f]">{vehicle.description}</p>
                   <VehicleAvailability vehicleId={vehicle.id} />
-                  <div className="mt-5 flex flex-wrap gap-2 border-t border-[#e9e5dc] pt-4">
-                    <Link href={`/dashboard/dealer/vehicles/${vehicle.id}`} className="rounded-lg border border-[#d6dcd5] px-3 py-2 text-xs font-semibold text-[#245c4c] hover:bg-[#f4f1eb]">
+                  <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[#e9e5dc] pt-4 sm:flex sm:flex-wrap">
+                    <Link href={`/dashboard/dealer/vehicles/${vehicle.id}`} className="rounded-lg border border-[#d6dcd5] px-3 py-2 text-center text-xs font-semibold text-[#245c4c] hover:bg-[#f4f1eb]">
                       Edit
                     </Link>
                     <button type="button" onClick={() => void changeStatus(vehicle)} className="rounded-lg bg-[#123b35] px-3 py-2 text-xs font-semibold text-white hover:bg-[#245c4c]">

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SettingsLink from "@/components/SettingsLink";
+import MobileNav, { MobileDrawer, MobileMenuButton } from "@/components/MobileNav";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnreadChatCount } from "@/hooks/useUnreadChatCount";
 import CustomerBookings from "../CustomerBookings";
@@ -12,6 +13,7 @@ export default function CustomerBookingsPage() {
   const router = useRouter();
   const { user, role, isLoading, error } = useAuth();
   const { count: unreadMessageCount, error: unreadMessagesError } = useUnreadChatCount(role === "customer");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading && role !== "customer") {
@@ -36,7 +38,8 @@ export default function CustomerBookingsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f1eb] text-[#18211f]">
+    <main className="min-h-screen bg-[#f4f1eb] pb-24 text-[#18211f] lg:pb-0">
+      <MobileDrawer isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <aside className="fixed inset-y-0 left-0 z-10 hidden w-64 flex-col border-r border-[#e2ded5] bg-[#fffdf9] px-6 py-8 lg:flex">
         <Link href="/" className="text-xl font-bold tracking-[-0.06em] text-[#123b35]">
           Drive<span className="text-[#d9a441]">Now</span>
@@ -68,31 +71,35 @@ export default function CustomerBookingsPage() {
       </aside>
 
       <section className="lg:ml-64">
-        <header className="flex items-center justify-between border-b border-[#e2ded5] bg-[#f4f1eb]/90 px-5 py-4 backdrop-blur sm:px-10">
-          <Link href="/dashboard" className="text-lg font-bold tracking-[-0.06em] text-[#123b35] lg:hidden">
-            Drive<span className="text-[#d9a441]">Now</span>
-          </Link>
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#e2ded5] bg-[#f4f1eb]/95 px-4 py-3.5 backdrop-blur sm:px-10 sm:py-4">
+          <div className="flex items-center gap-2.5 lg:hidden">
+            <MobileMenuButton onClick={() => setMobileMenuOpen(true)} />
+            <Link href="/dashboard" className="text-lg font-bold tracking-[-0.06em] text-[#123b35]">
+              Drive<span className="text-[#d9a441]">Now</span>
+            </Link>
+          </div>
           <p className="hidden text-sm font-medium text-[#68756f] sm:block">Customer workspace</p>
           <div className="flex items-center gap-3">
             <span className="hidden text-sm text-[#68756f] sm:inline">{user.fullName}</span>
-            <Link href="/dashboard" className="rounded-xl border border-[#d6dcd5] bg-[#fffdf9] px-4 py-2.5 text-sm font-semibold text-[#245c4c] transition hover:bg-[#e9eee7]">
+            <Link href="/dashboard" className="rounded-xl border border-[#d6dcd5] bg-[#fffdf9] px-3.5 py-2 text-xs font-semibold text-[#245c4c] transition hover:bg-[#e9eee7] sm:px-4 sm:py-2.5 sm:text-sm">
               Browse cars
             </Link>
           </div>
         </header>
 
-        <div className="mx-auto max-w-5xl px-5 py-8 sm:px-10 sm:py-12">
+        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-10 sm:py-12">
           {unreadMessagesError && <p role="alert" className="mb-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{unreadMessagesError}</p>}
-          <div className="mb-8 rounded-3xl bg-[#123b35] px-6 py-7 text-[#f4f1eb] sm:px-9 sm:py-9">
+          <div className="mb-6 rounded-3xl bg-[#123b35] px-5 py-6 text-[#f4f1eb] sm:mb-8 sm:px-9 sm:py-9">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d9a441]">Customer workspace</p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.05em] sm:text-4xl">Your rental activity</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#b8ccc5]">
+            <h1 className="mt-2 text-2xl font-semibold tracking-[-0.04em] sm:mt-3 sm:text-4xl sm:tracking-[-0.05em]">Your rental activity</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#b8ccc5] sm:mt-3">
               Review every request, see which dealers have responded, and keep your trip details in one place.
             </p>
           </div>
           <CustomerBookings />
         </div>
       </section>
+      <MobileNav />
     </main>
   );
 }

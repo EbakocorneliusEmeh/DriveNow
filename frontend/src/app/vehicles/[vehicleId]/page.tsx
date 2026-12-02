@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
+import MobileNav, { MobileDrawer, MobileMenuButton } from "@/components/MobileNav";
 import { useAuth } from "@/hooks/useAuth";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api"}/vehicles`;
@@ -70,6 +71,7 @@ export default function VehicleDetailsPage() {
   const [driverEmail, setDriverEmail] = useState("");
   const [driverLicenseNumber, setDriverLicenseNumber] = useState("");
   const [driverLicenseExpiry, setDriverLicenseExpiry] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     async function loadVehicle() {
@@ -186,20 +188,24 @@ export default function VehicleDetailsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f1eb] px-5 py-8 text-[#18211f] sm:px-10 sm:py-12">
+    <main className="min-h-screen bg-[#f4f1eb] px-4 py-5 pb-28 text-[#18211f] sm:px-10 sm:py-12 lg:pb-12">
+      <MobileDrawer isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <div className="mx-auto max-w-6xl">
-        <nav className="flex items-center justify-between">
-          <Link href="/" className="text-xl font-bold tracking-[-0.06em] text-[#123b35]">
-            Drive<span className="text-[#d9a441]">Now</span>
-          </Link>
-          <Link href="/dashboard#vehicles" className="rounded-full border border-[#d6dcd5] bg-[#fffdf9] px-4 py-2 text-sm font-semibold text-[#245c4c] transition hover:bg-[#e9eee7]">
-            Back to vehicles
+        <nav className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <MobileMenuButton onClick={() => setMobileMenuOpen(true)} />
+            <Link href="/" className="text-xl font-bold tracking-[-0.06em] text-[#123b35]">
+              Drive<span className="text-[#d9a441]">Now</span>
+            </Link>
+          </div>
+          <Link href="/dashboard#vehicles" className="rounded-full border border-[#d6dcd5] bg-[#fffdf9] px-3.5 py-2 text-xs font-semibold text-[#245c4c] transition hover:bg-[#e9eee7] sm:px-4 sm:text-sm">
+            ← Back to vehicles
           </Link>
         </nav>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_0.8fr]">
+        <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[1.4fr_0.8fr]">
           <section className="overflow-hidden rounded-3xl border border-[#e2ded5] bg-[#fffdf9] shadow-sm">
-            <div className="relative flex h-72 items-center justify-center bg-[#e9eee7] sm:h-[28rem]">
+            <div className="relative flex h-60 items-center justify-center bg-[#e9eee7] sm:h-[28rem]">
               {activeImage ? (
                 <Image
                   src={activeImage}
@@ -235,16 +241,24 @@ export default function VehicleDetailsPage() {
             )}
           </section>
 
-          <aside className="h-fit rounded-3xl border border-[#e2ded5] bg-[#fffdf9] p-6 shadow-sm sm:p-8">
+          <aside className="h-fit rounded-3xl border border-[#e2ded5] bg-[#fffdf9] p-5 shadow-sm sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c28d27]">Vehicle details</p>
-            <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#123b35]">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#123b35] sm:mt-3 sm:text-3xl">
               {vehicle.year} {vehicle.make} {vehicle.model}
             </h1>
             <p className="mt-2 text-sm text-[#68756f]">{vehicle.location}</p>
-            <p className="mt-6 border-y border-[#e9e5dc] py-5 text-2xl font-bold text-[#123b35]">
-              {vehicle.dailyRate.toLocaleString()} FCFA
-              <span className="ml-1 text-sm font-normal text-[#68756f]">per day</span>
-            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-y border-[#e9e5dc] py-4 sm:mt-6 sm:py-5">
+              <p className="text-2xl font-bold text-[#123b35]">
+                {vehicle.dailyRate.toLocaleString()} FCFA
+                <span className="ml-1 text-sm font-normal text-[#68756f]">per day</span>
+              </p>
+              <a
+                href="#rent"
+                className="rounded-xl bg-[#d9a441] px-4 py-2 text-xs font-bold text-[#18211f] transition hover:bg-[#e7b95b] lg:hidden"
+              >
+                Book dates ↓
+              </a>
+            </div>
 
             <h2 className="mt-6 text-sm font-bold uppercase tracking-wide text-[#123b35]">About this vehicle</h2>
             <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#68756f]">{vehicle.description}</p>
@@ -437,7 +451,7 @@ export default function VehicleDetailsPage() {
                 <button
                   type="submit"
                   disabled={isSubmittingBooking || !startDate || !endDate || rentalDays < 1}
-                  className="inline-flex items-center justify-center rounded-xl bg-[#123b35] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#245c4c] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center rounded-xl bg-[#123b35] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#245c4c] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:py-3"
                 >
                   {isSubmittingBooking ? "Sending request…" : "Send rental request"}
                 </button>
@@ -447,13 +461,14 @@ export default function VehicleDetailsPage() {
             ) : user ? (
               <p className="mt-5 rounded-xl bg-[#f4f1eb] p-4 text-sm text-[#68756f]">Rental requests are available to customer accounts.</p>
             ) : (
-              <Link href="/login" className="mt-5 inline-flex rounded-xl bg-[#123b35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#245c4c]">
+              <Link href="/login" className="mt-5 inline-flex w-full justify-center rounded-xl bg-[#123b35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#245c4c] sm:w-auto">
                 Sign in to rent now
               </Link>
             )}
           </div>
         </section>
       </div>
+      <MobileNav />
     </main>
   );
 }

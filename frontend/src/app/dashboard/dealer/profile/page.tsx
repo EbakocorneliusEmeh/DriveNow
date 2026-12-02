@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import MobileNav, { MobileDrawer, MobileMenuButton } from "@/components/MobileNav";
 import { useAuth } from "@/hooks/useAuth";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api"}/dealers`;
@@ -34,6 +35,7 @@ export default function EditDealerProfilePage() {
   const [uploadingImage, setUploadingImage] = useState<"logo" | "profile-picture" | null>(null);
   const [message, setMessage] = useState("");
   const [messageIsError, setMessageIsError] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading && role !== "dealer") {
@@ -177,30 +179,34 @@ export default function EditDealerProfilePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f1eb] px-5 py-8 text-[#18211f] sm:px-10 sm:py-12">
+    <main className="min-h-screen bg-[#f4f1eb] px-4 py-5 pb-24 text-[#18211f] sm:px-10 sm:py-12 lg:pb-12">
+      <MobileDrawer isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <div className="mx-auto max-w-3xl">
-        <nav className="flex items-center justify-between">
-          <Link href="/" className="text-xl font-bold tracking-[-0.06em] text-[#123b35]">
-            Drive<span className="text-[#d9a441]">Now</span>
-          </Link>
+        <nav className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <MobileMenuButton onClick={() => setMobileMenuOpen(true)} />
+            <Link href="/" className="text-xl font-bold tracking-[-0.06em] text-[#123b35]">
+              Drive<span className="text-[#d9a441]">Now</span>
+            </Link>
+          </div>
           <Link
             href="/dashboard/dealer"
-            className="rounded-full border border-[#d6dcd5] bg-[#fffdf9] px-4 py-2 text-sm font-semibold text-[#245c4c] transition hover:bg-[#e9eee7]"
+            className="rounded-full border border-[#d6dcd5] bg-[#fffdf9] px-3.5 py-2 text-xs font-semibold text-[#245c4c] transition hover:bg-[#e9eee7] sm:px-4 sm:text-sm"
           >
-            Back to dealer dashboard
+            ← Dealer dashboard
           </Link>
         </nav>
 
-        <header className="mt-8 rounded-3xl bg-[#123b35] px-7 py-8 text-[#f4f1eb] sm:px-9 sm:py-10">
+        <header className="mt-6 rounded-3xl bg-[#123b35] px-5 py-7 text-[#f4f1eb] sm:mt-8 sm:px-9 sm:py-10">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#d9a441]">Business settings</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.05em]">Edit business profile</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[#b8ccc5]">
+          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.04em] sm:mt-3 sm:text-3xl sm:tracking-[-0.05em]">Edit business profile</h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-[#b8ccc5] sm:mt-3">
             Update how your business appears to customers. Your approval status will not change when you edit these details.
           </p>
         </header>
 
         {profile ? (
-          <form onSubmit={saveProfile} className="mt-7 space-y-6 rounded-3xl border border-[#e2ded5] bg-[#fffdf9] p-6 shadow-sm sm:p-9">
+          <form onSubmit={saveProfile} className="mt-6 space-y-6 rounded-3xl border border-[#e2ded5] bg-[#fffdf9] p-5 shadow-sm sm:mt-7 sm:p-9">
             <section aria-labelledby="images-heading">
               <h2 id="images-heading" className="text-base font-semibold text-[#123b35]">Business images</h2>
               <p className="mt-1 text-sm text-[#68756f]">Your logo is displayed prominently, with your profile picture overlapping it on the dealer dashboard.</p>
@@ -296,6 +302,7 @@ export default function EditDealerProfilePage() {
           </p>
         )}
       </div>
+      <MobileNav />
     </main>
   );
 }

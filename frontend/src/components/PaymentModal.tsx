@@ -164,8 +164,9 @@ export default function PaymentModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#e2ded5] bg-[#fffdf9] p-6 shadow-2xl sm:p-8">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm animate-in fade-in duration-200 sm:items-center sm:p-4">
+      <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#e2ded5] bg-[#fffdf9] p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-8">
+        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-[#d6dcd5] sm:hidden" aria-hidden="true" />
         {/* Close Button */}
         {step !== "initiating" && (
           <button

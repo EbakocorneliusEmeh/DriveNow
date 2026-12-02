@@ -143,15 +143,15 @@ export default function CustomerBookings() {
         </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" aria-label="Filter bookings">
+      <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Filter bookings">
           {filters.map(({ value, label }) => (
             <button
               key={value}
               type="button"
               onClick={() => setFilter(value)}
               aria-pressed={filter === value}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${filter === value ? "bg-[#123b35] text-white" : "border border-[#d6dcd5] bg-[#fffdf9] text-[#68756f] hover:bg-[#e9eee7]"}`}
+              className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${filter === value ? "bg-[#123b35] text-white" : "border border-[#d6dcd5] bg-[#fffdf9] text-[#68756f] hover:bg-[#e9eee7]"}`}
             >
               {label}
               {value === "pending" && pendingCount > 0 && <span className="ml-2 rounded-full bg-white/20 px-2 py-0.5 text-xs">{pendingCount}</span>}
@@ -165,7 +165,7 @@ export default function CustomerBookings() {
             void loadBookings();
           }}
           disabled={loading}
-          className="rounded-xl border border-[#d6dcd5] bg-[#fffdf9] px-4 py-2.5 text-sm font-semibold text-[#245c4c] transition hover:bg-[#e9eee7] disabled:opacity-60"
+          className="self-end rounded-xl border border-[#d6dcd5] bg-[#fffdf9] px-4 py-2 text-xs font-semibold text-[#245c4c] transition hover:bg-[#e9eee7] disabled:opacity-60 sm:self-auto sm:py-2.5 sm:text-sm"
         >
           {loading ? "Refreshing…" : "Refresh"}
         </button>
@@ -260,7 +260,7 @@ export default function CustomerBookings() {
                         estimatedTotal: booking.estimatedTotal,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#d9a441] px-4 py-2 text-xs font-bold text-[#123b35] transition hover:bg-[#e7b95b] shadow-xs"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#d9a441] px-4 py-2.5 text-xs font-bold text-[#123b35] shadow-xs transition hover:bg-[#e7b95b] sm:w-auto sm:py-2"
                   >
                     Pay {booking.estimatedTotal.toLocaleString()} XAF →
                   </button>
@@ -268,7 +268,7 @@ export default function CustomerBookings() {
               )}
 
               {booking.status === "confirmed" && booking.paymentStatus === "paid" && (
-                <div className="mt-4 flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-2.5 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
                   <div className="flex items-center gap-2">
                     <span className="text-base">✅</span>
                     <span>Payment Completed ({booking.estimatedTotal.toLocaleString()} XAF via Mobile Money)</span>
@@ -279,27 +279,27 @@ export default function CustomerBookings() {
                 </div>
               )}
 
-              {booking.conversationId && (
-                <Link
-                  href={`/dashboard/bookings/${booking.id}/chat`}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#123b35] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#245c4c]"
-                >
-                  {booking.status === "cancelled" ? "View chat history" : "Message dealer"}
-                  <span className="text-white/70" aria-hidden="true">→</span>
-                </Link>
-              )}
-              {(booking.status === "pending" || booking.status === "confirmed") && (
-                <div className="mt-4 flex justify-end">
+              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                {booking.conversationId ? (
+                  <Link
+                    href={`/dashboard/bookings/${booking.id}/chat`}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#123b35] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#245c4c] sm:w-auto"
+                  >
+                    {booking.status === "cancelled" ? "View chat history" : "Message dealer"}
+                    <span className="text-white/70" aria-hidden="true">→</span>
+                  </Link>
+                ) : <span className="hidden sm:inline" />}
+                {(booking.status === "pending" || booking.status === "confirmed") && (
                   <button
                     type="button"
                     disabled={cancellingId === booking.id}
                     onClick={() => void cancelBooking(booking)}
-                    className="rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                    className="w-full rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60 sm:w-auto"
                   >
                     {cancellingId === booking.id ? "Cancelling…" : "Cancel booking"}
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </article>
           ))}
         </div>

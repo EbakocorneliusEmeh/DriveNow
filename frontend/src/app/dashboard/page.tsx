@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
 import { registerForPushNotifications } from "@/lib/firebase-messaging";
 import SettingsLink from "@/components/SettingsLink";
+import MobileNav, { MobileDrawer, MobileMenuButton } from "@/components/MobileNav";
 import { useAuth } from "@/hooks/useAuth";
 import Search, { type VehicleSearchCriteria } from "./Search";
 
@@ -89,6 +90,7 @@ export default function DashboardPage() {
   const [isSearchingVehicles, setIsSearchingVehicles] = useState(false);
   const [vehicleError, setVehicleError] = useState("");
   const [isLoadingVehicles, setIsLoadingVehicles] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     async function loadVehicles() {
@@ -280,7 +282,8 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f1eb] text-[#18211f]">
+    <main className="min-h-screen bg-[#f4f1eb] pb-24 text-[#18211f] lg:pb-0">
+      <MobileDrawer isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       {authError && <p role="alert" className="border-b border-red-200 bg-red-50 px-6 py-3 text-center text-sm text-red-800">{authError}</p>}
       {messagesError && <p role="alert" className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-center text-sm text-amber-900">{messagesError}</p>}
       <aside className="fixed inset-y-0 left-0 z-10 hidden w-64 flex-col border-r border-[#e2ded5] bg-[#fffdf9] px-6 py-8 lg:flex">
@@ -297,16 +300,16 @@ export default function DashboardPage() {
       </aside>
 
       <section className="lg:ml-64">
-        <header className="flex items-center justify-between border-b border-[#e2ded5] bg-[#f4f1eb]/90 px-6 py-5 backdrop-blur sm:px-10"><div className="lg:hidden"><Link href="/" className="text-lg font-bold tracking-[-0.06em] text-[#123b35]">Drive<span className="text-[#d9a441]">Now</span></Link></div><p className="hidden text-sm font-medium text-[#68756f] sm:block" aria-live="polite">{currentDateTime}</p><div className="flex items-center gap-3 sm:gap-4"><div className="relative"><button type="button" aria-label={unreadNotificationCount > 0 ? `Open notifications (${unreadNotificationCount} unread)` : "Open notifications"} aria-expanded={isNotificationsOpen} onClick={() => { const opening = !isNotificationsOpen; setIsNotificationsOpen(opening); if (opening) void loadNotifications().catch(() => setPushMessage("Could not load notifications.")); }} className="relative rounded-full border border-[#d6dcd5] bg-[#fffdf9] p-3 text-sm">♧{unreadNotificationCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#d9a441] px-1 text-[10px] font-bold text-[#123b35] shadow-sm">{unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}</span>}</button>{isNotificationsOpen && <div className="absolute right-0 top-14 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#e2ded5] bg-[#fffdf9] p-4 shadow-xl"><div className="flex items-center justify-between"><h2 className="font-semibold text-[#123b35]">Notifications</h2><button type="button" onClick={() => void enableNotifications()} disabled={isRegisteringPush} className="text-xs font-bold text-[#245c4c] disabled:opacity-60">{isRegisteringPush ? "Enabling…" : "Enable push"}</button></div>{pushMessage && <p role="status" className="mt-3 text-xs text-[#68756f]">{pushMessage}</p>}<div className="mt-3 max-h-80 divide-y divide-[#e9e5dc] overflow-y-auto">{notifications.length ? notifications.map((item) => <button type="button" key={item.id} onClick={() => void openNotification(item)} className={`block w-full py-3 text-left ${item.readAt ? "opacity-70" : ""}`}><span className="block text-sm font-semibold text-[#123b35]">{item.title}</span><span className="mt-1 block text-xs leading-5 text-[#68756f]">{item.body}</span></button>) : <p className="py-5 text-center text-sm text-[#68756f]">You’re all caught up.</p>}</div></div>}</div><div className="flex items-center gap-3">{user?.avatarUrl ? <button type="button" onClick={() => setIsPictureOpen(true)} aria-label={`View ${user.fullName}'s profile picture`} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#d9a441] ring-offset-2 transition hover:ring-2 hover:ring-[#d9a441] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123b35]"><Image src={getAvatarSource(user.avatarUrl)} alt="" width={36} height={36} unoptimized className="h-full w-full object-cover" /></button> : <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#d9a441] text-xs font-bold text-[#123b35]">{user ? getInitials(user.fullName) : "…"}</div>}<div className="hidden text-left sm:block"><p className="text-xs font-bold text-[#123b35]">{displayName}</p><p className="text-[11px] text-[#87928c]">{isAuthLoading ? "Loading account…" : user ? formatRole(user.role) : ""}</p></div></div></div></header>
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#e2ded5] bg-[#f4f1eb]/95 px-4 py-3.5 backdrop-blur sm:px-10 sm:py-5"><div className="flex items-center gap-2.5 lg:hidden"><MobileMenuButton onClick={() => setMobileMenuOpen(true)} /><Link href="/" className="text-lg font-bold tracking-[-0.06em] text-[#123b35]">Drive<span className="text-[#d9a441]">Now</span></Link></div><p className="hidden text-sm font-medium text-[#68756f] sm:block" aria-live="polite">{currentDateTime}</p><div className="flex items-center gap-2.5 sm:gap-4"><div className="relative"><button type="button" aria-label={unreadNotificationCount > 0 ? `Open notifications (${unreadNotificationCount} unread)` : "Open notifications"} aria-expanded={isNotificationsOpen} onClick={() => { const opening = !isNotificationsOpen; setIsNotificationsOpen(opening); if (opening) void loadNotifications().catch(() => setPushMessage("Could not load notifications.")); }} className="relative rounded-full border border-[#d6dcd5] bg-[#fffdf9] p-2.5 text-sm sm:p-3">♧{unreadNotificationCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#d9a441] px-1 text-[10px] font-bold text-[#123b35] shadow-sm">{unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}</span>}</button>{isNotificationsOpen && <div className="absolute right-0 top-14 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#e2ded5] bg-[#fffdf9] p-4 shadow-xl"><div className="flex items-center justify-between"><h2 className="font-semibold text-[#123b35]">Notifications</h2><button type="button" onClick={() => void enableNotifications()} disabled={isRegisteringPush} className="text-xs font-bold text-[#245c4c] disabled:opacity-60">{isRegisteringPush ? "Enabling…" : "Enable push"}</button></div>{pushMessage && <p role="status" className="mt-3 text-xs text-[#68756f]">{pushMessage}</p>}<div className="mt-3 max-h-80 divide-y divide-[#e9e5dc] overflow-y-auto">{notifications.length ? notifications.map((item) => <button type="button" key={item.id} onClick={() => void openNotification(item)} className={`block w-full py-3 text-left ${item.readAt ? "opacity-70" : ""}`}><span className="block text-sm font-semibold text-[#123b35]">{item.title}</span><span className="mt-1 block text-xs leading-5 text-[#68756f]">{item.body}</span></button>) : <p className="py-5 text-center text-sm text-[#68756f]">You’re all caught up.</p>}</div></div>}</div><div className="flex items-center gap-3">{user?.avatarUrl ? <button type="button" onClick={() => setIsPictureOpen(true)} aria-label={`View ${user.fullName}'s profile picture`} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#d9a441] ring-offset-2 transition hover:ring-2 hover:ring-[#d9a441] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123b35]"><Image src={getAvatarSource(user.avatarUrl)} alt="" width={36} height={36} unoptimized className="h-full w-full object-cover" /></button> : <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#d9a441] text-xs font-bold text-[#123b35]">{user ? getInitials(user.fullName) : "…"}</div>}<div className="hidden text-left sm:block"><p className="text-xs font-bold text-[#123b35]">{displayName}</p><p className="text-[11px] text-[#87928c]">{isAuthLoading ? "Loading account…" : user ? formatRole(user.role) : ""}</p></div></div></div></header>
 
-        <div className="mx-auto max-w-7xl px-6 py-8 sm:px-10 lg:px-12 lg:py-12">
-          <div className="mb-8 flex items-center justify-between">
-            <h1 className="text-4xl font-bold">Dashboard</h1>
-            <div className="flex space-x-4">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-10 sm:py-8 lg:px-12 lg:py-12">
+          <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+            <h1 className="text-2xl font-bold sm:text-4xl">Dashboard</h1>
+            <div className="flex flex-wrap gap-2.5 sm:gap-4">
               {!isAuthLoading && user?.role === "admin" && (
                 <Link
                   href="/admin"
-                  className="rounded-xl bg-[#123b35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#245c4c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d9a441]"
+                  className="rounded-xl bg-[#123b35] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#245c4c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d9a441] sm:px-5 sm:py-3 sm:text-sm"
                 >
                   Admin Page
                 </Link>
@@ -314,7 +317,7 @@ export default function DashboardPage() {
               {!isAuthLoading && user?.role === "dealer" && (
                 <Link
                   href="/dashboard/dealer"
-                  className="rounded-xl bg-[#d9a441] px-5 py-3 text-sm font-bold text-[#18211f] transition hover:bg-[#e7b95b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123b35]"
+                  className="rounded-xl bg-[#d9a441] px-4 py-2.5 text-xs font-bold text-[#18211f] transition hover:bg-[#e7b95b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123b35] sm:px-5 sm:py-3 sm:text-sm"
                 >
                   Dealer Dashboard
                 </Link>
@@ -322,7 +325,7 @@ export default function DashboardPage() {
               {!isAuthLoading && user?.role === "customer" && (
                 <Link
                   href="/dashboard/bookings"
-                  className="rounded-xl bg-[#123b35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#245c4c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d9a441]"
+                  className="rounded-xl bg-[#123b35] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#245c4c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d9a441] sm:px-5 sm:py-3 sm:text-sm"
                 >
                   My bookings
                 </Link>
@@ -330,7 +333,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <section className="relative overflow-hidden rounded-[1.75rem] bg-[#123b35] px-7 py-9 text-[#f4f1eb] sm:px-10 sm:py-12"><div className="absolute -right-20 -top-32 h-80 w-80 rounded-full border-[4rem] border-[#d9a441]/20" /><div className="relative"><p className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-[#d9a441]">Good morning, {firstName}</p><h1 className="max-w-xl text-4xl font-semibold leading-tight tracking-[-0.06em] sm:text-6xl">Find a car that<br /><span className="text-[#d9a441]">fits your plans.</span></h1><p className="mt-5 max-w-md text-sm leading-6 text-[#b8ccc5]">Vehicle listings from trusted local dealers will appear here when they are published.</p></div></section>
+          <section className="relative overflow-hidden rounded-[1.5rem] bg-[#123b35] px-5 py-7 text-[#f4f1eb] sm:rounded-[1.75rem] sm:px-10 sm:py-12"><div className="absolute -right-20 -top-32 hidden h-80 w-80 rounded-full border-[4rem] border-[#d9a441]/20 sm:block" /><div className="relative"><p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-[#d9a441] sm:mb-4">Good morning, {firstName}</p><h1 className="max-w-xl text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-5xl lg:text-6xl">Find a car that<br /><span className="text-[#d9a441]">fits your plans.</span></h1><p className="mt-4 max-w-md text-sm leading-6 text-[#b8ccc5] sm:mt-5">Vehicle listings from trusted local dealers will appear here when they are published.</p></div></section>
 
           <Search onSearch={searchVehicles} />
 
@@ -423,6 +426,7 @@ export default function DashboardPage() {
         </div>
       </section>
       {isPictureOpen && user?.avatarUrl && <div role="dialog" aria-modal="true" aria-label={`${user.fullName}'s profile picture`} onClick={() => setIsPictureOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6 backdrop-blur-sm"><button type="button" autoFocus onClick={() => setIsPictureOpen(false)} aria-label="Close full-size profile picture" className="absolute right-5 top-5 rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/25">Close ✕</button><div onClick={(event) => event.stopPropagation()} className="flex max-h-[90vh] max-w-[90vw] flex-col items-center gap-4"><Image src={getAvatarSource(user.avatarUrl)} alt={`${user.fullName}'s profile picture`} width={1200} height={1200} unoptimized className="max-h-[82vh] max-w-[88vw] rounded-2xl object-contain shadow-2xl" /><p className="text-sm font-medium text-white">{user.fullName}</p></div></div>}
+      <MobileNav />
     </main>
   );
 }

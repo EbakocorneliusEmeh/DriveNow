@@ -272,29 +272,29 @@ export default function BookingRequests() {
               {booking.conversationId && (
                 <Link
                   href={`/dashboard/bookings/${booking.id}/chat`}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#123b35] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#245c4c]"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#123b35] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#245c4c] sm:w-auto"
                 >
                   {booking.status === "cancelled" ? "View chat history" : "Message customer"}
                   <span className="text-white/70" aria-hidden="true">→</span>
                 </Link>
               )}
               {(booking.status === "pending" || booking.status === "confirmed") && (
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:mt-5 sm:flex sm:flex-wrap sm:gap-3">
                   {booking.status === "pending" && (
-                    <>
-                  <button type="button" disabled={updatingId === booking.id} onClick={() => void updateStatus(booking.id, "confirmed")} className="rounded-xl bg-[#123b35] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#245c4c] disabled:opacity-60">
-                    {updatingId === booking.id ? "Updating…" : "Confirm request"}
-                  </button>
-                  <button type="button" disabled={updatingId === booking.id} onClick={() => void updateStatus(booking.id, "declined")} className="rounded-xl border border-[#d6dcd5] px-4 py-2.5 text-sm font-semibold text-[#68756f] transition hover:bg-[#f4f1eb] disabled:opacity-60">
-                    Decline
-                  </button>
-                    </>
+                    <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3">
+                      <button type="button" disabled={updatingId === booking.id} onClick={() => void updateStatus(booking.id, "confirmed")} className="rounded-xl bg-[#123b35] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#245c4c] disabled:opacity-60">
+                        {updatingId === booking.id ? "Updating…" : "Confirm request"}
+                      </button>
+                      <button type="button" disabled={updatingId === booking.id} onClick={() => void updateStatus(booking.id, "declined")} className="rounded-xl border border-[#d6dcd5] px-4 py-2.5 text-sm font-semibold text-[#68756f] transition hover:bg-[#f4f1eb] disabled:opacity-60">
+                        Decline
+                      </button>
+                    </div>
                   )}
                   <button
                     type="button"
                     disabled={cancellingId === booking.id || updatingId === booking.id}
                     onClick={() => void cancelBooking(booking)}
-                    className="rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                    className="w-full rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60 sm:w-auto"
                   >
                     {cancellingId === booking.id ? "Cancelling…" : "Cancel booking"}
                   </button>

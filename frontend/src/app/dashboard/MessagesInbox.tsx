@@ -183,7 +183,7 @@ export default function MessagesInbox() {
               <option value="nobody">Nobody</option>
             </select>
           </label>
-          <p className="w-full text-right text-xs text-[#87928c]">
+          <p className="w-full text-left text-xs text-[#87928c] sm:text-right">
             Contacts are people in your approved booking conversations.
           </p>
           <button

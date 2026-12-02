@@ -105,22 +105,29 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
 
 
   return (
-    <main className="min-h-screen bg-[#f4f1eb] px-5 py-8 text-[#18211f] sm:px-10 sm:py-12">
-      <div className="mx-auto grid min-h-[calc(100vh-6rem)] max-w-6xl overflow-hidden rounded-[2rem] bg-[#123b35] shadow-2xl shadow-[#123b35]/20 lg:grid-cols-[0.9fr_1.1fr]">
-        <section className="relative overflow-hidden p-8 text-[#f4f1eb] sm:p-12 lg:p-16">
-          <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full border-[3rem] border-[#d9a441]/30" />
-          <div className="relative flex h-full flex-col justify-between gap-16">
+    <main className="min-h-screen bg-[#f4f1eb] px-4 py-5 text-[#18211f] sm:px-10 sm:py-12">
+      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-[1.5rem] bg-[#123b35] shadow-2xl shadow-[#123b35]/20 sm:rounded-[2rem] lg:min-h-[calc(100vh-6rem)] lg:grid-cols-[0.9fr_1.1fr]">
+        <section className="relative overflow-hidden p-6 text-[#f4f1eb] sm:p-10 lg:p-16">
+          <div className="absolute -right-24 -top-24 hidden h-72 w-72 rounded-full border-[3rem] border-[#d9a441]/30 sm:block" />
+          <div className="relative flex h-full flex-col justify-between gap-4 sm:gap-10 lg:gap-16">
             <Link href="/" className="text-sm font-bold uppercase tracking-[0.3em] text-[#d9a441]">DriveNow</Link>
-            <div><p className="mb-5 text-sm uppercase tracking-[0.2em] text-[#b8ccc5]">Your journey starts here</p><h1 className="max-w-lg text-5xl font-semibold leading-[0.95] tracking-[-0.05em] sm:text-7xl">Move freely.<br />Arrive fully.</h1></div>
-            <p className="max-w-sm text-lg leading-8 text-[#dce9e3]">Rent, buy, or list vehicles with a marketplace built around your next move.</p>
+            <div>
+              <p className="mb-2 text-xs uppercase tracking-[0.2em] text-[#b8ccc5] sm:mb-5 sm:text-sm">Your journey starts here</p>
+              <h1 className="max-w-lg text-3xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl lg:text-7xl lg:leading-[0.95] lg:tracking-[-0.05em]">
+                Move freely.<br />Arrive fully.
+              </h1>
+            </div>
+            <p className="hidden max-w-sm text-base leading-7 text-[#dce9e3] sm:block lg:text-lg lg:leading-8">
+              Rent, buy, or list vehicles with a marketplace built around your next move.
+            </p>
           </div>
         </section>
 
-        <section className="bg-[#fffdf9] p-6 sm:p-12 lg:p-16">
+        <section className="bg-[#fffdf9] p-5 sm:p-10 lg:p-16">
           <div className="mx-auto max-w-md">
-            <div className="mb-10 flex gap-8 border-b border-[#d9ded8]"><Link href="/register" className={`border-b-2 pb-4 text-sm font-semibold ${mode === "register" ? "border-[#d9a441] text-[#123b35]" : "border-transparent text-[#75817c]"}`}>Register</Link><Link href="/login" className={`border-b-2 pb-4 text-sm font-semibold ${mode === "login" ? "border-[#d9a441] text-[#123b35]" : "border-transparent text-[#75817c]"}`}>Log in</Link></div>
-            <h2 className="mb-2 text-3xl font-semibold tracking-[-0.04em] text-[#123b35]">{mode === "register" ? "Create your account" : "Welcome back"}</h2>
-            <p className="mb-8 text-sm leading-6 text-[#68756f]">{mode === "register" ? "Join DriveNow with your contact details." : "Log in with your email or phone number."}</p>
+            <div className="mb-6 flex gap-8 border-b border-[#d9ded8] sm:mb-10"><Link href="/register" className={`border-b-2 pb-3 text-sm font-semibold sm:pb-4 ${mode === "register" ? "border-[#d9a441] text-[#123b35]" : "border-transparent text-[#75817c]"}`}>Register</Link><Link href="/login" className={`border-b-2 pb-3 text-sm font-semibold sm:pb-4 ${mode === "login" ? "border-[#d9a441] text-[#123b35]" : "border-transparent text-[#75817c]"}`}>Log in</Link></div>
+            <h2 className="mb-2 text-2xl font-semibold tracking-[-0.04em] text-[#123b35] sm:text-3xl">{mode === "register" ? "Create your account" : "Welcome back"}</h2>
+            <p className="mb-6 text-sm leading-6 text-[#68756f] sm:mb-8">{mode === "register" ? "Join DriveNow with your contact details." : "Log in with your email or phone number."}</p>
             <form onSubmit={submit} className="space-y-4">
               {mode === "register" && <input value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Full name" required className="field" />}
               {mode === "register" ? <><input value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="Email address" required className="field" /><input value={phone} onChange={(event) => setPhone(event.target.value)} type="tel" placeholder="Phone number" required className="field" /></> : <input value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="Email or phone number" required className="field" />}

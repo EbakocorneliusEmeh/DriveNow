@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import MobileNav, { MobileDrawer, MobileMenuButton } from "@/components/MobileNav";
 import ChatReports from "./ChatReports";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api"}/admin`;
@@ -90,6 +91,7 @@ export default function AdminPage() {
 
   // Rejection modal
   const [rejectModalTarget, setRejectModalTarget] = useState<DealerApplication | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   async function fetchDashboardData(showRefreshAnimation = false) {
     try {
@@ -272,22 +274,24 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f1eb] pb-20 text-[#18211f]">
+    <main className="min-h-screen bg-[#f4f1eb] pb-24 text-[#18211f] lg:pb-20">
+      <MobileDrawer isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       {/* Top Header Bar */}
       <header className="sticky top-0 z-40 border-b border-[#e2ded5] bg-[#fffdf9]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="text-2xl font-black tracking-[-0.05em] text-[#123b35]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+            <MobileMenuButton onClick={() => setMobileMenuOpen(true)} />
+            <Link href="/" className="shrink-0 text-xl font-black tracking-[-0.05em] text-[#123b35] sm:text-2xl">
               Drive<span className="text-[#d9a441]">Now</span>
             </Link>
-            <div className="h-5 w-px bg-[#d6dcd5]" />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#123b35]/10 px-3 py-1 text-xs font-bold text-[#123b35]">
+            <div className="hidden h-5 w-px bg-[#d6dcd5] sm:block" />
+            <span className="hidden items-center gap-1.5 rounded-full bg-[#123b35]/10 px-3 py-1 text-xs font-bold text-[#123b35] sm:inline-flex">
               <span className="h-2 w-2 rounded-full bg-[#245c4c] animate-pulse" />
               Admin Console
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {lastRefreshed && (
               <span className="hidden text-xs text-[#87928c] sm:inline">
                 Synced at {lastRefreshed}
@@ -297,7 +301,7 @@ export default function AdminPage() {
               type="button"
               onClick={() => void fetchDashboardData(true)}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#d6dcd5] bg-[#fffdf9] px-3.5 py-2 text-xs font-semibold text-[#123b35] transition hover:bg-[#e9eee7] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#d6dcd5] bg-[#fffdf9] px-3 py-2 text-xs font-semibold text-[#123b35] transition hover:bg-[#e9eee7] disabled:opacity-60 sm:gap-2 sm:px-3.5"
             >
               <svg
                 className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
@@ -312,24 +316,25 @@ export default function AdminPage() {
                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                 />
               </svg>
-              Refresh
+              <span className="hidden sm:inline">Refresh</span>
             </button>
             <Link
               href="/dashboard"
-              className="rounded-xl bg-[#123b35] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#245c4c]"
+              className="rounded-xl bg-[#123b35] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#245c4c] sm:px-4"
             >
-              Exit to Dashboard →
+              <span className="sm:hidden">Exit →</span>
+              <span className="hidden sm:inline">Exit to Dashboard →</span>
             </Link>
           </div>
         </div>
 
         {/* Tab Navigation Strip */}
-        <div className="mx-auto max-w-7xl px-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <nav className="flex space-x-1 overflow-x-auto border-t border-[#f0ece3] py-2.5">
             <button
               type="button"
               onClick={() => setActiveTab("overview")}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
                 activeTab === "overview"
                   ? "bg-[#123b35] text-white shadow-xs"
                   : "text-[#68756f] hover:bg-[#e9eee7] hover:text-[#123b35]"
@@ -951,9 +956,58 @@ export default function AdminPage() {
                   </select>
                 </div>
 
-                {/* Users Table */}
+                {/* Users Mobile Card List (< md) + Desktop Table (>= md) */}
                 <div className="overflow-hidden rounded-3xl border border-[#e2ded5] bg-[#fffdf9] shadow-xs">
-                  <div className="overflow-x-auto">
+                  <div className="divide-y divide-[#e9e5dc] md:hidden">
+                    {filteredUsers.length === 0 ? (
+                      <p className="py-12 text-center text-xs text-[#87928c]">No users match your criteria.</p>
+                    ) : (
+                      filteredUsers.map((u) => {
+                        const isVerified = u.emailVerified && u.phoneVerified;
+                        return (
+                          <div key={u.id} className="space-y-2.5 p-4">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e9eee7] text-xs font-bold text-[#123b35]">
+                                  {u.fullName.charAt(0).toUpperCase()}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-bold text-[#123b35]">{u.fullName}</p>
+                                  <p className="truncate text-xs text-[#87928c]">{u.email}</p>
+                                </div>
+                              </div>
+                              <span
+                                className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                                  u.role === "admin"
+                                    ? "bg-[#f4ebff] text-[#6941c6]"
+                                    : u.role === "dealer"
+                                    ? "bg-[#ecfdf3] text-[#027a48]"
+                                    : "bg-[#eff8ff] text-[#175cd3]"
+                                }`}
+                              >
+                                {u.role}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#68756f]">
+                              <span>{u.phone}</span>
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                    isVerified ? "bg-[#ecfdf3] text-[#027a48]" : "bg-[#fff3d6] text-[#b4801e]"
+                                  }`}
+                                >
+                                  {isVerified ? "Verified" : "Pending"}
+                                </span>
+                                <span className="text-[#87928c]">{formatDate(u.createdAt)}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="hidden overflow-x-auto md:block">
                     <table className="min-w-full divide-y divide-[#e9e5dc] text-left text-sm">
                       <thead className="bg-[#f4f1eb] text-xs font-bold uppercase tracking-wider text-[#68756f]">
                         <tr>
@@ -1109,6 +1163,7 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+      <MobileNav />
     </main>
   );
 }
