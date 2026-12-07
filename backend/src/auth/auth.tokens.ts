@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 
-const accessTokenTtlSeconds = 15 * 60;
-const refreshTokenTtlMs = 7 * 24 * 60 * 60 * 1000;
+const accessTokenTtlSeconds = Number(process.env.ACCESS_TOKEN_TTL_SECONDS) || 24 * 60 * 60; // 24 hours (configurable via ACCESS_TOKEN_TTL_SECONDS)
+const refreshTokenTtlMs = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 function getJwtSecret() {
   const secret = process.env.JWT_SECRET;

@@ -16,11 +16,12 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @layer components {
   .field {
-    @apply w-full rounded-xl border border-[#d9ded8] bg-[#fffdf9] px-4 py-4 text-sm text-[#18211f] outline-none transition placeholder:text-[#9aa59f] focus:border-[#d9a441] focus:ring-2 focus:ring-[#d9a441]/20;
+    @apply w-full rounded-xl border border-[#d9ded8] bg-[#fffdf9] px-4 py-3.5 sm:py-4 text-base sm:text-sm text-[#18211f] outline-none transition placeholder:text-[#9aa59f] focus:border-[#d9a441] focus:ring-2 focus:ring-[#d9a441]/20;
   }
 
   .token-button {

@@ -9,10 +9,7 @@ export const registerSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
-export const verifyTokenSchema = z.object({
-  token: z.string().length(64),
-  type: z.enum(["email_verification", "phone_verification"]),
-});
+
 
 export const loginSchema = z.object({
   identifier: z.string().trim().min(3),
@@ -32,10 +29,17 @@ export const resetPasswordSchema = z.object({
   password: z.string().min(8).max(72),
 });
 
+export const googleLoginSchema = z.object({
+  token: z.string().min(1).max(8192),
+  phone: z.string().trim().min(7).max(30).optional(),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const updateProfileSchema = z.object({
-  fullName: z.string().trim().min(2).max(120),
+  fullName: z.string().trim().min(2).max(120).optional(),
+  licenseNumber: z.string().trim().max(50).optional().nullable(),
+  licenseExpiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (expected YYYY-MM-DD)").optional().nullable(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

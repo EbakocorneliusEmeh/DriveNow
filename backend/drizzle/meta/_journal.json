@@ -29,6 +29,104 @@
       "when": 1791540813142,
       "tag": "0003_first_gladiator",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791798243877,
+      "tag": "0004_stale_beast",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792756362880,
+      "tag": "0005_stiff_onslaught",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793608854551,
+      "tag": "0006_square_triton",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793610223203,
+      "tag": "0007_flat_vapor",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793613456213,
+      "tag": "0008_ambitious_deathbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793615691732,
+      "tag": "0009_bouncy_ben_parker",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793617103847,
+      "tag": "0010_wakeful_starbolt",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793704298090,
+      "tag": "0011_tranquil_quentin_quire",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793710321476,
+      "tag": "0012_vehicle_availability_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794292773922,
+      "tag": "0013_flippant_tusk",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794302935211,
+      "tag": "0014_common_franklin_storm",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795424311489,
+      "tag": "0015_greedy_yellow_claw",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795436018999,
+      "tag": "0016_lovely_speed_demon",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795782767560,
+      "tag": "0017_blushing_venus",
+      "breakpoints": true
     }
   ]
 }
