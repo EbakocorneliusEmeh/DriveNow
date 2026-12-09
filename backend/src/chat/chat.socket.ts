@@ -2,6 +2,12 @@ import type { Server as HttpServer } from "node:http";
 import jwt from "jsonwebtoken";
 import { Server, type Socket } from "socket.io";
 import { z } from "zod";
+import {
+  callActionSchema,
+  callDescriptionSchema,
+  callIceCandidateSchema,
+  callInviteSchema,
+} from "./chat.call.schemas.js";
 import { chatMessageSchema, chatTypingSchema } from "./chat.schemas.js";
 import {
   canJoinConversation,
@@ -179,6 +185,40 @@ export function attachChatSocket(server: HttpServer) {
         console.error("Unable to join chat conversation:", error);
         respond({ success: false, message: "Unable to join this conversation." });
       }
+    });
+
+    socket.on("call:invite", (input: unknown) => {
+      const parsed = callInviteSchema.safeParse(input);
+      if (!parsed.success) return;
+      const room = `conversation:${parsed.data.conversationId}`;
+      if (!socket.rooms.has(room)) return;
+      socket.to(room).emit("call:invite", { ...parsed.data, fromUserId: user.id });
+    });
+
+    for (const event of ["call:accept", "call:reject", "call:end"] as const) {
+      socket.on(event, (input: unknown) => {
+        const parsed = callActionSchema.safeParse(input);
+        if (!parsed.success) return;
+        const room = `conversation:${parsed.data.conversationId}`;
+        if (!socket.rooms.has(room)) return;
+        socket.to(room).emit(event, { ...parsed.data, fromUserId: user.id });
+      });
+    }
+
+    socket.on("call:description", (input: unknown) => {
+      const parsed = callDescriptionSchema.safeParse(input);
+      if (!parsed.success) return;
+      const room = `conversation:${parsed.data.conversationId}`;
+      if (!socket.rooms.has(room)) return;
+      socket.to(room).emit("call:description", { ...parsed.data, fromUserId: user.id });
+    });
+
+    socket.on("call:ice", (input: unknown) => {
+      const parsed = callIceCandidateSchema.safeParse(input);
+      if (!parsed.success) return;
+      const room = `conversation:${parsed.data.conversationId}`;
+      if (!socket.rooms.has(room)) return;
+      socket.to(room).emit("call:ice", { ...parsed.data, fromUserId: user.id });
     });
 
     socket.on("chat:typing", (input: unknown) => {

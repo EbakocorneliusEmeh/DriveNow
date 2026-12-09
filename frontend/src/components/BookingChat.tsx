@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { io, type Socket } from "socket.io-client";
 import { useAuth } from "@/hooks/useAuth";
+import BookingCallPanel from "@/features/booking-calls/BookingCallPanel";
 import {
   listQueuedMessages,
   removeQueuedMessage,
@@ -104,6 +105,7 @@ export default function BookingChat({ bookingId }: { bookingId: string }) {
   const [messageText, setMessageText] = useState("");
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
+  const [callSocket, setCallSocket] = useState<Socket | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
@@ -269,6 +271,7 @@ export default function BookingChat({ bookingId }: { bookingId: string }) {
     socketRef.current = socket;
 
     socket.on("connect", () => {
+      setCallSocket(socket);
       joinedConversationRef.current = false;
       setConnected(false);
       socket.emit(
@@ -302,6 +305,7 @@ export default function BookingChat({ bookingId }: { bookingId: string }) {
     socket.on("disconnect", () => {
       joinedConversationRef.current = false;
       setConnected(false);
+      setCallSocket(null);
       typingActiveRef.current = false;
       if (typingStartTimerRef.current !== null) window.clearTimeout(typingStartTimerRef.current);
       if (typingStopTimerRef.current !== null) window.clearTimeout(typingStopTimerRef.current);
@@ -350,6 +354,7 @@ export default function BookingChat({ bookingId }: { bookingId: string }) {
       if (typingHeartbeatRef.current !== null) window.clearInterval(typingHeartbeatRef.current);
       if (typingIndicatorTimerRef.current !== null) window.clearTimeout(typingIndicatorTimerRef.current);
       joinedConversationRef.current = false;
+      setCallSocket(null);
       socket.disconnect();
       socketRef.current = null;
     };
@@ -665,6 +670,13 @@ export default function BookingChat({ bookingId }: { bookingId: string }) {
           </span>
         </div>
       </header>
+
+      <BookingCallPanel
+        socket={callSocket}
+        conversationId={conversation.conversationId}
+        remoteName={otherParty}
+        enabled={connected && !isCancelled}
+      />
 
       {isCancelled && (
         <p className="border-b border-[#e9e5dc] bg-[#f9e5df]/60 px-5 py-3 text-sm text-[#943d22]">
