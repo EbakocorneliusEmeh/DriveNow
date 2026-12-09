@@ -6,8 +6,9 @@ import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "
 import { useRouter } from "next/navigation";
 import MobileNav, { MobileDrawer, MobileMenuButton } from "@/components/MobileNav";
 
-const API_ORIGIN = "http://localhost:4000";
-const API_URL = `${API_ORIGIN}/api/auth`;
+const API_ROOT = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api").replace(/\/$/, "");
+const API_ORIGIN = new URL(API_ROOT).origin;
+const API_URL = `${API_ROOT}/auth`;
 
 type ProfileUser = {
   id: string;
